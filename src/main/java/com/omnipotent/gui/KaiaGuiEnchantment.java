@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 
-import static com.omnipotent.gui.KaiaGui.isJustNumber;
+import static com.omnipotent.util.UtillityHelp.isJustNumber;
 import static com.omnipotent.tools.KaiaConstantsNbt.kaiaEnchant;
 
 public class KaiaGuiEnchantment extends GuiScreen {
@@ -58,7 +58,7 @@ public class KaiaGuiEnchantment extends GuiScreen {
         drawString(fontRenderer, I18n.format("guikaia.enchant"), 220, 5, Color.WHITE.getRGB());
         super.drawScreen(mouseX, mouseY, partialTicks);
         //cor pega com base nas cores normais do minecraft em GuiScreen
-        drawGradientRect(50, 40, 170, 244, -1072689136, -804253680);
+        drawGradientRect(getEquivalentValueOfscreenHeight(33, height), getEquivalentValueOfscreenWidth(40, width), getEquivalentValueOfscreenHeight(152, height), getEquivalentValueOfscreenHeight(240, height), -1072689136, -804253680);
         if (page != oldValueOfPage) {
             enchantmentsAdded();
             oldValueOfPage = page;
@@ -70,10 +70,22 @@ public class KaiaGuiEnchantment extends GuiScreen {
             enchantmentsRemove();
             oldValueOfPageRemoved = pageRemoved;
         }
-        drawGradientRect(350, 40, 470, 244, -1072689136, -804253680);
+        drawGradientRect(getEquivalentValueOfscreenHeight(350, height), getEquivalentValueOfscreenWidth(40, width), getEquivalentValueOfscreenHeight(469, width), getEquivalentValueOfscreenHeight(240, height), -1072689136, -804253680);
         for (GuiTextField guiTextField : guiTextFieldListRemove) {
             guiTextField.drawTextBox();
         }
+    }
+
+    public static int getEquivalentValueOfscreenHeight(int value, int height) {
+        double ratio = (double) value / height;
+        int equivalentValue = (int) (height * ratio);
+        return equivalentValue;
+    }
+
+    public static int getEquivalentValueOfscreenWidth(int value, int width) {
+        double ratio = (double) value / width;
+        int equivalentValue = (int) (width * ratio);
+        return equivalentValue;
     }
 
     private void enchantmentsAdded() {
@@ -88,12 +100,12 @@ public class KaiaGuiEnchantment extends GuiScreen {
                 enchantments.add(enchantment);
             }
         }
-        int y = 42;
+        int y = getEquivalentValueOfscreenHeight(40, height);
         for (int c = 0; c < enchantments.size(); c++) {
-            if (y < 240) {
+            if (y < getEquivalentValueOfscreenHeight(240, height)) {
                 int number = page * 17;
                 if (c + number < enchantments.size()) {
-                    GuiTextField guiTextField = new GuiTextField(++idGuiText, fontRenderer, 52, y, 115, 12);
+                    GuiTextField guiTextField = new GuiTextField(++idGuiText, fontRenderer, getEquivalentValueOfscreenHeight(35, height), y, 115, 12);
                     guiTextField.setFocused(false);
                     guiTextField.setText(enchantments.get(c + number).getTranslatedName(1));
                     guiTextField.height = 8;
@@ -118,12 +130,12 @@ public class KaiaGuiEnchantment extends GuiScreen {
                 enchantments.add(enchantment);
             }
         }
-        int y = 42;
+        int y = getEquivalentValueOfscreenHeight(40, height);
         for (int c = 0; c < enchantments.size(); c++) {
             if (y < 240) {
                 int number = pageRemoved * 17;
                 if (c + number < enchantments.size()) {
-                    GuiTextField guiTextField = new GuiTextField(++idGuiText, fontRenderer, 352, y, 115, 12);
+                    GuiTextField guiTextField = new GuiTextField(++idGuiText, fontRenderer, getEquivalentValueOfscreenHeight(352, height), y, 115, 12);
                     guiTextField.setFocused(false);
                     guiTextField.setText(enchantments.get(c + number).getTranslatedName(1));
                     guiTextField.height = 8;
@@ -137,12 +149,12 @@ public class KaiaGuiEnchantment extends GuiScreen {
     }
 
     private void addButtonsPage() {
-        GuiButton paginaAnterior = new GuiButton(0, 50, 29, I18n.format("guikaia.enchant.previouspage"));
+        GuiButton paginaAnterior = new GuiButton(0, getEquivalentValueOfscreenWidth(34, width), getEquivalentValueOfscreenHeight(28, height), I18n.format("guikaia.enchant.previouspage"));
         paginaAnterior.height = 11;
         String displayString2 = paginaAnterior.displayString.replaceAll("\\s", "");
         paginaAnterior.width = 8 * displayString2.length();
         buttonList.add(paginaAnterior);
-        GuiButton proximaPagina = new GuiButton(1, 50, 245, I18n.format("guikaia.enchant.nextpage"));
+        GuiButton proximaPagina = new GuiButton(1, getEquivalentValueOfscreenWidth(34, width), getEquivalentValueOfscreenHeight(242, height), I18n.format("guikaia.enchant.nextpage"));
         proximaPagina.height = 11;
         String displayString = proximaPagina.displayString.replaceAll("\\s", "");
         proximaPagina.width = 8 * displayString.length();
@@ -150,12 +162,12 @@ public class KaiaGuiEnchantment extends GuiScreen {
     }
 
     private void addButtonsPageRemoved() {
-        GuiButton paginaAnterior = new GuiButton(2, 350, 29, I18n.format("guikaia.enchant.previouspage"));
+        GuiButton paginaAnterior = new GuiButton(2, getEquivalentValueOfscreenWidth(350, width), getEquivalentValueOfscreenHeight(28, height), I18n.format("guikaia.enchant.previouspage"));
         paginaAnterior.height = 11;
         String displayString2 = paginaAnterior.displayString.replaceAll("\\s", "");
         paginaAnterior.width = 8 * displayString2.length();
         buttonList.add(paginaAnterior);
-        GuiButton proximaPagina = new GuiButton(3, 350, 245, I18n.format("guikaia.enchant.nextpage"));
+        GuiButton proximaPagina = new GuiButton(3, getEquivalentValueOfscreenWidth(350, width), getEquivalentValueOfscreenHeight(242, height), I18n.format("guikaia.enchant.nextpage"));
         proximaPagina.height = 11;
         String displayString = proximaPagina.displayString.replaceAll("\\s", "");
         proximaPagina.width = 8 * displayString.length();

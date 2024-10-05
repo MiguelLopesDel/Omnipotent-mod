@@ -68,7 +68,7 @@ public abstract class MixinRenderItem implements IResourceManagerReloadListener 
     private static boolean dark = true;
 
     @Shadow
-    public abstract void renderModel(IBakedModel model, ItemStack stack);
+    protected abstract void renderModel(IBakedModel model, ItemStack stack);
 
     /**
      * @author
@@ -76,9 +76,6 @@ public abstract class MixinRenderItem implements IResourceManagerReloadListener 
      */
     @Overwrite
     public void renderItem(ItemStack stack, IBakedModel model) {
-        if (Loader.isModLoaded("hammercore")) {
-            hammerCoreRender(stack);
-        }
         if (!stack.isEmpty()) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(-0.5F, -0.5F, -0.5F);
@@ -117,11 +114,6 @@ public abstract class MixinRenderItem implements IResourceManagerReloadListener 
             }
         }
         return text;
-    }
-
-    @Optional.Method(modid = "hammercore")
-    private void hammerCoreRender(ItemStack stack) {
-        setTargetStackAndHandleRender(stack);
     }
 
 

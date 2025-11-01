@@ -31,7 +31,7 @@ dependencies {
     compileOnly(rfg.deobf(project.files("libs/Botania+r1.10-364.4.jar")))
     compileOnly(rfg.deobf(project.files("libs/AbyssalCraft-1.12.2-1.10.4.jar")))
     compileOnly(rfg.deobf(project.files("libs/iceandfire-1.9.1-1.12.2.jar")))
-    implementation files('libs/FantasticLib-1.12.2.047d.jar')
+    compileOnly files('libs/FantasticLib-1.12.2.047d.jar')
     implementation files('libs/HammerLib-1.12.2-12.2.56-deobf.jar')
     compileOnly(rfg.deobf(project.files("libs/crazymonsters-1.12.2-1.0.jar")))
     compileOnly(rfg.deobf(project.files("libs/ChaosWither0.6.6.2.jar")))

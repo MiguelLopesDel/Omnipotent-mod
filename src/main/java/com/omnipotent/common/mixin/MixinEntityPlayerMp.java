@@ -56,14 +56,15 @@ public abstract class MixinEntityPlayerMp extends EntityPlayer implements IConta
         }
         if (net.minecraftforge.common.ForgeHooks.onLivingDeath(this, cause))
             return;
-        UtilityHelper.getKaiaCap(playerMP).ifPresent(cap -> {
-            for (ItemStack kaia : cap.returnList()) {
-                if (new KaiaWrapper(kaia).getBoolean(NbtBooleanValues.rescueBeforeDeath)) {
-                    returnKaiaOfOwner(playerMP);
-                    return;
-                }
-            }
-        });
+        if (UtilityHelper.getKaiaCap(playerMP).map(cap -> cap.returnList().stream()
+                        .anyMatch(kaia -> new KaiaWrapper(kaia).getBoolean(NbtBooleanValues.rescueBeforeDeath)))
+                .orElse(false)) {
+            returnKaiaOfOwner(playerMP);
+            this.setHealth(getMaxHealth());
+            this.isDead = false;
+            return;
+        }
+
         boolean flag = this.world.getGameRules().getBoolean("showDeathMessages");
         this.connection.sendPacket(new SPacketCombatEvent(this.getCombatTracker(), SPacketCombatEvent.Event.ENTITY_DIED, flag));
 

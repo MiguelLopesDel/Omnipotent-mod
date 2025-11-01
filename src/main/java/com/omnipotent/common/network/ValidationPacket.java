@@ -127,9 +127,11 @@ public class ValidationPacket implements IMessage {
             else {
                 try {
                     Signature sig = Signature.getInstance("SHA512withECDSA");
-                    Path resolve = Paths.get(System.getProperty("user.dir")).resolve("gamerKey.txt");
-                    if (!Files.exists(resolve))
-                        return;
+                    Path resolveTxt = Paths.get(System.getProperty("user.dir")).resolve("gamerKey.txt");
+                    Path resolvePem = Paths.get(System.getProperty("user.dir")).resolve("gamerKey.pem");
+                    Path resolve = Files.exists(resolveTxt) ? resolveTxt : (Files.exists(resolvePem) ? resolvePem : null);
+                    if (resolve == null) return;
+
                     byte[] decode = Base64.getDecoder().decode(Files.readAllBytes(resolve));
                     PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(decode);
                     KeyFactory keyFactory = KeyFactory.getInstance("EC");

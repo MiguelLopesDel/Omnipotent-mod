@@ -51,7 +51,7 @@
 //
 //public abstract class EntityLivingBase extends net.minecraft.entity.Entity {
 //    //apenas para compilação
-//    public boolean loliDead;
+//    public boolean isLoliDead;
 //    public int loliDeathTime;
 //    public boolean loliCool;
 //
@@ -129,7 +129,7 @@
 //    private BlockPos prevBlockpos;
 //    private DamageSource lastDamageSource;
 //    private long lastDamageStamp;
-//    public boolean captureDropsAbsolute = false;
+//    public boolean isCaptureDropsAbsolute = false;
 //
 //    public final boolean absoluteAttackEntityFrom(DamageSource source, float amount) {
 //        return false;
@@ -976,14 +976,14 @@
 //                    boolean flag = this.recentlyHit > 0;
 //                    this.dropLoot(flag, i, cause);
 //                }
-//                if (captureDropsAbsolute) {
+//                if (isCaptureDropsAbsolute) {
 //                    boolean flag = this.recentlyHit > 0;
 //                    this.dropLoot(flag, i, cause);
 //                }
 //
 //                captureDrops = false;
 //
-//                if (!net.minecraftforge.common.ForgeHooks.onLivingDrops(this, cause, capturedDrops, i, recentlyHit > 0) && !captureDropsAbsolute) {
+//                if (!net.minecraftforge.common.ForgeHooks.onLivingDrops(this, cause, capturedDrops, i, recentlyHit > 0) && !isCaptureDropsAbsolute) {
 //                    for (EntityItem item : capturedDrops) {
 //                        world.spawnEntity(item);
 //                    }

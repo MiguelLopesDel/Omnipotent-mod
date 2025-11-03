@@ -7,6 +7,8 @@ import com.brandon3055.draconicevolution.magic.EnchantmentReaper;
 import com.google.common.collect.Lists;
 import com.omnipotent.Config;
 import com.omnipotent.Omnipotent;
+import com.omnipotent.acessor.IEntity;
+import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.acessor.IEntityLivingBaseAcessor;
 import com.omnipotent.common.capability.*;
 import com.omnipotent.common.capability.kaiacap.IKaiaBrand;
@@ -239,7 +241,7 @@ public final class KaiaUtil {
             killMobs((EntityLivingBase) entity, playerSource, kaia);
         } else if (killAllEntities) {
             mobKilled = true;
-            entity.setAbsoluteDead();
+            ((IEntity) entity).setAbsoluteDead();
             entity.setDead();
             if (Loader.isModLoaded("crazymonsters") && entity instanceof EntityNotch notch) {
                 crazyDeath(notch, playerSource);
@@ -386,7 +388,7 @@ public final class KaiaUtil {
         ItemStack soulReaper = null;
         if (autoBackpackEntities) {
             entityCreature.captureDrops = false;
-            entityCreature.captureDropsAbsolute = true;
+            ((IEntityLivingBase) entityCreature).setCaptureDropsAbsolute(true);
             if (Loader.isModLoaded(DRACONIC_MODID))
                 soulReaper = setReaperEnchant(kaia, playerSource, entityCreature);
             entityCreature.attackEntityFrom(ds, Float.MAX_VALUE);
@@ -412,13 +414,13 @@ public final class KaiaUtil {
 
     private static void attackEntity(EntityLivingBase entityCreature, DamageSource ds) {
         entityCreature.attackEntityFrom(ds, Float.MAX_VALUE);
-        entityCreature.absoluteAttackEntityFrom(ds, Float.MAX_VALUE);
+        ((IEntityLivingBase) entityCreature).absoluteAttackEntityFrom(ds, Float.MAX_VALUE);
         ((IEntityLivingBaseAcessor) entityCreature).setlastDamageStamp(entityCreature.world.getTotalWorldTime());
         ((IEntityLivingBaseAcessor) entityCreature).setlastDamageSource(ds);
         entityCreature.setHealth(0.0F);
-        entityCreature.setAbsoluteHealth(0.0F);
+        ((IEntityLivingBase) entityCreature).setAbsoluteHealth(0.0F);
         entityCreature.onDeath(ds);
-        entityCreature.onAbsoluteDeath(ds);
+        ((IEntityLivingBase) entityCreature).onAbsoluteDeath(ds);
     }
 
     @net.minecraftforge.fml.common.Optional.Method(modid = DRACONIC_MODID)

@@ -1,5 +1,6 @@
 package com.omnipotent.common.mixin;
 
+import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.util.UtilityHelper;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -20,7 +21,7 @@ public abstract class MixinCommandBanIp extends CommandBase {
     public void execute(MinecraftServer server, ICommandSender sender, String[] args, CallbackInfo ci) throws CommandException {
         if (args.length >= 1 && args[0].length() > 1) {
             EntityPlayerMP playerByUsername = server.getPlayerList().getPlayerByUsername(args[0]);
-            if (playerByUsername != null && playerByUsername.hasKaia) {
+            if (playerByUsername != null && ((IEntityPlayer) playerByUsername).hasKaia()) {
                 UtilityHelper.sendMessageToAllPlayers(TextFormatting.BLACK + " The player cannot be banned because he is" + TextFormatting.OBFUSCATED + "GOD");
                 ci.cancel();
             }

@@ -6,6 +6,7 @@ import com.anotherstar.network.LoliDeadPacket;
 import com.anotherstar.network.LoliKillEntityPacket;
 import com.anotherstar.network.NetworkHandler;
 import com.anotherstar.util.LoliPickaxeUtil;
+import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.entity.EntityList;
@@ -49,7 +50,7 @@ public abstract class MixinLoliPickaxeUtil {
                 KaiaUtil.killChoice(source, player, stack.getBoolean(killAllEntities));
             return;
         }
-        if (invHaveLoliPickaxe(player) || player.loliDead || player instanceof FakePlayer) {
+        if (invHaveLoliPickaxe(player) || ((IEntityLivingBase) player).isLoliDead() || player instanceof FakePlayer) {
             return;
         }
         ItemStack stack = getLoliPickaxe(source);
@@ -69,7 +70,7 @@ public abstract class MixinLoliPickaxeUtil {
         player.onDeath(ds);
         boolean remove = ConfigLoader.getBoolean(stack, "loliPickaxeCompulsoryRemove");
         if (remove) {
-            player.loliDead = true;
+            ((IEntityLivingBase) player).isLoliDead(true);
             delayKill(player);
         }
         if (player instanceof EntityPlayerMP) {
@@ -104,7 +105,7 @@ public abstract class MixinLoliPickaxeUtil {
             }
         }
         LoliTickEvent.addTask(new LoliTickEvent.TickStartTask(tick, () -> {
-            entity.loliCool = true;
+            ((IEntityLivingBase) entity).loliCool(true);
             entity.isDead = true;
             NetworkHandler.INSTANCE.sendMessageToAll(new LoliKillEntityPacket(entity.dimension, entity.getEntityId()));
         }), TickEvent.Phase.START);

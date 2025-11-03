@@ -179,7 +179,7 @@
 //    private boolean isPositionDirty;
 //    private final double[] pistonDeltas;
 //    private long pistonDeltasGameTime;
-//    public boolean absoluteDead;
+//    public boolean isAbsoluteDead;
 //
 //    public final void setAbsoluteDead() {
 //    }

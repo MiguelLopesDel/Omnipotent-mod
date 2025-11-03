@@ -1,5 +1,6 @@
 package com.omnipotent.common.network.nbtpackets;
 
+import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.network.NetworkRegister;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
@@ -57,10 +58,10 @@ public class ChangedValuePacket implements IMessage {
                     EntityPlayer playerEntityByUUID = worldClient.getPlayerEntityByUUID(UUID.fromString(message.text));
                     if (message.booleanValue) {
                         if (playerEntityByUUID != null)
-                            playerEntityByUUID.renderSpecialName = true;
+                            ((IEntityPlayer) playerEntityByUUID).setRenderSpecialName(true);
                     } else {
                         if (playerEntityByUUID != null)
-                            playerEntityByUUID.renderSpecialName = false;
+                            ((IEntityPlayer) playerEntityByUUID).setRenderSpecialName(false);
                     }
                 }
                 return null;
@@ -73,7 +74,7 @@ public class ChangedValuePacket implements IMessage {
                     if (message.booleanValue) {
                         EntityPlayer playerEntityByUUID = player.world.getPlayerEntityByUUID(UUID.fromString(message.text));
                         if (playerEntityByUUID == null) return null;
-                        if (playerEntityByUUID.hasKaia)
+                        if (((IEntityPlayer) player).hasKaia())
                             NetworkRegister.sendToAround(new ChangedValuePacket(playerEntityByUUID.getUniqueID().toString(), true), playerEntityByUUID.dimension, playerEntityByUUID.getPosition(), 50);
                         else {
                             NetworkRegister.sendToAround(new ChangedValuePacket(playerEntityByUUID.getUniqueID().toString(), false), playerEntityByUUID.dimension, playerEntityByUUID.getPosition(), 50);

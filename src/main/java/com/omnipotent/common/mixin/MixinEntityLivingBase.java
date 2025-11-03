@@ -3,6 +3,7 @@ package com.omnipotent.common.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.omnipotent.Config;
+import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.acessor.IEntityLivingBaseAcessor;
 import com.omnipotent.common.damage.AbsoluteOfCreatorDamage;
 import com.omnipotent.constant.NbtBooleanValues;
@@ -43,7 +44,7 @@ import static com.omnipotent.util.KaiaUtil.hasInInventoryKaia;
 import static com.omnipotent.util.UtilityHelper.isPlayer;
 
 @Mixin(EntityLivingBase.class)
-public abstract class MixinEntityLivingBase extends Entity implements IEntityLivingBaseAcessor {
+public abstract class MixinEntityLivingBase extends Entity implements IEntityLivingBaseAcessor, IEntityLivingBase {
     @Shadow
     private AbstractAttributeMap attributeMap;
     @Shadow
@@ -539,4 +540,14 @@ public abstract class MixinEntityLivingBase extends Entity implements IEntityLiv
 
     @Shadow
     protected abstract boolean isPotionActive(Potion fireResistance);
+
+    @Override
+    public void setCaptureDropsAbsolute(boolean captureDropsAbsolute) {
+        this.captureDropsAbsolute = captureDropsAbsolute;
+    }
+
+    @Override
+    public boolean isCaptureDropsAbsolute() {
+        return captureDropsAbsolute;
+    }
 }

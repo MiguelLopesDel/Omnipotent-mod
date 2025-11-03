@@ -1,12 +1,13 @@
 package com.omnipotent.common.event;
 
+import com.omnipotent.acessor.IEntity;
+import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.capability.BlockModeProvider;
 import com.omnipotent.common.capability.kaiacap.IKaiaBrand;
 import com.omnipotent.common.capability.kaiacap.KaiaProvider;
 import com.omnipotent.common.damage.AbsoluteOfCreatorDamage;
 import com.omnipotent.common.entity.CustomLightningBolt;
 import com.omnipotent.common.tool.Kaia;
-import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import com.omnipotent.util.UtilityHelper;
@@ -26,7 +27,6 @@ import net.minecraftforge.event.entity.item.ItemExpireEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -66,17 +66,17 @@ public class EntityEvent {
         if (hasKaia) {
             if (player.isBurning())
                 player.extinguish();
-            player.hasKaia = true;
-            if (!player.renderSpecialName && hasInInventoryKaia(player)) {
-                player.renderSpecialName = true;
+            ((IEntityPlayer) player).setHasKaia(true);
+            if (!((IEntityPlayer) player).renderSpecialName() && hasInInventoryKaia(player)) {
+                ((IEntityPlayer) player).setRenderSpecialName(true);
             }
             handleKaiaStateChange(player, true);
         }
         if (!hasKaia) {
             boolean b = !hasInInventoryKaia(player);
             if (!isRemote && b) {
-                player.hasKaia = false;
-                player.renderSpecialName = false;
+                ((IEntityPlayer) player).setHasKaia(false);
+                ((IEntityPlayer) player).setRenderSpecialName(false);
             }
             handleKaiaStateChange(player, false);
         }
@@ -196,7 +196,7 @@ public class EntityEvent {
         easterEggFunctionMkllVerify();
         for (Entity entity : event.world.loadedEntityList) {
             try {
-                if (entity.absoluteDead) {
+                if (((IEntity) entity).isAbsoluteDead()) {
                     entity.isDead = true;
                 }
             } catch (Exception e) {

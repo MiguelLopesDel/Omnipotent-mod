@@ -2,6 +2,7 @@ package com.omnipotent.common.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.tool.Kaia;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.UtilityHelper;
@@ -36,7 +37,7 @@ import static com.omnipotent.constant.NbtBooleanValues.*;
 import static com.omnipotent.util.KaiaUtil.*;
 
 @Mixin(EntityPlayer.class)
-public abstract class MixinEntityPlayer extends EntityLivingBase {
+public abstract class MixinEntityPlayer extends EntityLivingBase implements IEntityPlayer {
     public MixinEntityPlayer(World worldIn) {
         super(worldIn);
     }
@@ -215,5 +216,25 @@ public abstract class MixinEntityPlayer extends EntityLivingBase {
     public void setDead(CallbackInfo ci) {
         if (UtilityHelper.inLogicServerSide(this.world) && KaiaUtil.hasInInventoryKaia(this))
             ci.cancel();
+    }
+
+    @Override
+    public boolean renderSpecialName() {
+        return this.renderSpecialName;
+    }
+
+    @Override
+    public void setRenderSpecialName(boolean renderSpecialName) {
+        this.renderSpecialName = renderSpecialName;
+    }
+
+    @Override
+    public boolean hasKaia() {
+        return hasKaia;
+    }
+
+    @Override
+    public void setHasKaia(boolean hasKaia) {
+        this.hasKaia = hasKaia;
     }
 }

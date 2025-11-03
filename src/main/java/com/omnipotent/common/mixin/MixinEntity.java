@@ -1,5 +1,6 @@
 package com.omnipotent.common.mixin;
 
+import com.omnipotent.acessor.IEntity;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.UtilityHelper;
 import net.minecraft.command.ICommandSender;
@@ -24,7 +25,7 @@ import static com.omnipotent.constant.NbtBooleanValues.interactLiquid;
 import static com.omnipotent.util.UtilityHelper.isPlayer;
 
 @Mixin(Entity.class)
-public abstract class MixinEntity implements ICommandSender, net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound> {
+public abstract class MixinEntity implements ICommandSender, net.minecraftforge.common.capabilities.ICapabilitySerializable<NBTTagCompound>, IEntity {
     /**
      * @author
      * @reason
@@ -90,5 +91,13 @@ public abstract class MixinEntity implements ICommandSender, net.minecraftforge.
         Vec3d vec3d2 = vec3d.add(vec3d1.x * blockReachDistance, vec3d1.y * blockReachDistance, vec3d1.z * blockReachDistance);
         double value = player != null ? player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue() : -1;
         return UtilityHelper.rayTraceBlocks(this.world, value, vec3d, vec3d2, stopOnLiquid.get(), false, true);
+    }
+
+    public boolean isAbsoluteDead() {
+        return absoluteDead;
+    }
+
+    public void setAbsoluteDead(boolean absoluteDead) {
+        this.absoluteDead = absoluteDead;
     }
 }

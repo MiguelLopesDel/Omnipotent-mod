@@ -1,63 +1,31 @@
 package com.omnipotent.common.mixin.mods;
 
+import com.omnipotent.acessor.IEntity;
 import com.omnipotent.util.KaiaUtil;
-import com.omnipotent.util.UtilityHelper;
 import net.crazymonsters.CrazyMonstersMod;
 import net.crazymonsters.armor.ArmorCrazy;
-import net.crazymonsters.block.BlockRegistry;
 import net.crazymonsters.damagesource.DamageSourceGod;
-import net.crazymonsters.entity.EnemyUpdate;
-import net.crazymonsters.entity.EntityCrazyBase;
 import net.crazymonsters.entity.EntityCrazyCreature;
 import net.crazymonsters.entity.EntityNotch;
 import net.crazymonsters.entity.ai.EntityAIAttackRangedWithJump;
 import net.crazymonsters.entity.ai.EntityAIStrangeMelee;
 import net.crazymonsters.entity.ai.object.EnumMultiAttackerMode;
-import net.crazymonsters.entity.weapon.EntityFlameball2;
-import net.crazymonsters.entity.weapon.EntityFlameball3;
-import net.crazymonsters.event.EventAdvancementTrigger2;
-import net.crazymonsters.event.EventCrazyMonsters;
-import net.crazymonsters.event.EventCrazyMonstersRegister;
-import net.crazymonsters.item.ItemRegistry;
-import net.crazymonsters.potions.CrazyPotionMain;
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.*;
-import net.minecraft.entity.ai.EntityAIBase;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityTNTPrimed;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.entity.projectile.EntityThrowable;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Enchantments;
-import net.minecraft.init.Items;
-import net.minecraft.init.MobEffects;
-import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.util.text.translation.I18n;
-import net.minecraft.world.GameType;
-import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
-
-import java.util.List;
 
 @Mixin(value = EntityNotch.class, remap = false)
 public abstract class MixinEntityNotch extends EntityCrazyCreature implements IRangedAttackMob {
@@ -379,7 +347,7 @@ public abstract class MixinEntityNotch extends EntityCrazyCreature implements IR
      */
     @Overwrite
     public void onDeath(DamageSource damageSource) {
-        if (absoluteDead) {
+        if (((IEntity) this).isAbsoluteDead()) {
             this.setNotchHealth(0);
             super.onDeath(damageSource);
             return;

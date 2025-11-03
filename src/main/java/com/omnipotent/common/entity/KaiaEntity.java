@@ -1,6 +1,7 @@
 package com.omnipotent.common.entity;
 
 import com.google.common.base.Optional;
+import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.common.damage.AbsoluteOfCreatorDamage;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -126,7 +127,7 @@ public class KaiaEntity extends Entity implements IEntityAdditionalSpawnData {
         }
         if (isColliding(distance)) {
             attackTarget.attackEntityFrom(new AbsoluteOfCreatorDamage(getOwnerPlayer()), Float.MAX_VALUE);
-            attackTarget.onAbsoluteDeath(new AbsoluteOfCreatorDamage(getOwnerPlayer()));
+            ((IEntityLivingBase) attackTarget).onAbsoluteDeath(new AbsoluteOfCreatorDamage(getOwnerPlayer()));
             if (hasLimitedLive())
                 setDead();
         }

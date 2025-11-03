@@ -1,5 +1,6 @@
 package com.omnipotent.client.event;
 
+import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.nbtpackets.ChangedValuePacket;
 import net.minecraft.entity.player.EntityPlayer;
@@ -27,7 +28,7 @@ public class EventPlayerNameFormat {
             lastNetworkCallTime = currentTime;
             NetworkRegister.sendToServer(new ChangedValuePacket(player.getUniqueID().toString(), true));
         }
-        if (player.renderSpecialName && player.hasCustomName()) {
+        if (((IEntityPlayer) player).renderSpecialName() && player.hasCustomName()) {
             String str = player.getCustomNameTag();
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < str.length(); i++) {

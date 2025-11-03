@@ -1,5 +1,6 @@
 package com.omnipotent.common.mixin;
 
+import com.omnipotent.acessor.IEntityPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -22,7 +23,7 @@ public abstract class MixinEntityRenderer implements IResourceManagerReloadListe
 
     @Inject(method = "applyBobbing", at = @At("HEAD"))
     private void applyBobbing(float partialTicks, CallbackInfo ci) {
-        if (!(this.mc.getRenderViewEntity() instanceof EntityPlayer player && player.hasKaia))
+        if (!(this.mc.getRenderViewEntity() instanceof EntityPlayer player && ((IEntityPlayer) player).hasKaia()))
             return;
         float maxAllowedChange = 5.0F;
         float originalYaw = player.prevCameraYaw;

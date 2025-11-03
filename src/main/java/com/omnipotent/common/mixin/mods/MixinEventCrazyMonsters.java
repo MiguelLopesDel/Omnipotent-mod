@@ -4,6 +4,7 @@ package com.omnipotent.common.mixin.mods;
 import com.chaoswither.chaoswither;
 import com.chaoswither.event.ChaosUpdateEvent;
 import com.chaoswither.gui.GuiDead;
+import com.omnipotent.acessor.IEntity;
 import com.omnipotent.common.tool.Kaia;
 import com.omnipotent.util.KaiaUtil;
 import net.crazymonsters.CrazyMonstersMod;
@@ -159,7 +160,7 @@ public abstract class MixinEventCrazyMonsters {
             }
         }
         for (final EntityNotch entitynotch : this.notch) {
-            if (entitynotch.absoluteDead) {
+            if (((IEntity) entitynotch).isAbsoluteDead()) {
                 entitynotch.isDead = true;
                 continue;
             }

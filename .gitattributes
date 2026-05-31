@@ -1,8 +1,10 @@
-cat > .gitattributes <<'EOF'
 * text=auto eol=lf
-EOF
-
-git config core.autocrlf false
-git config core.eol lf
-git add --renormalize .
-git commit -m "Normalize line endings"
+*.java text eol=lf
+*.gradle text eol=lf
+*.json text eol=lf
+*.properties text eol=lf
+*.lang text eol=lf
+*.cfg text eol=lf
+*.mcmeta text eol=lf
+*.png binary
+*.jar binary

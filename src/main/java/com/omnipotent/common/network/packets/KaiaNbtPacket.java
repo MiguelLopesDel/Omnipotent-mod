@@ -6,8 +6,10 @@ import com.omnipotent.constant.NbtNumberValues;
 import com.omnipotent.constant.NbtStringValues;
 import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaWrapper;
+import com.mojang.logging.LogUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -29,6 +31,8 @@ import java.util.function.Supplier;
  *   intValue  — for integer values or list operation (0=add, 1=remove)
  */
 public final class KaiaNbtPacket {
+
+    private static final Logger LOG = LogUtils.getLogger();
 
     public final String type;
     public final String text;
@@ -121,11 +125,19 @@ public final class KaiaNbtPacket {
     private void handleEnchantment(KaiaWrapper wrapper, ItemStack stack) {
         Enchantment ench = ForgeRegistries.ENCHANTMENTS.getValue(
                 net.minecraft.resources.ResourceLocation.tryParse(text));
-        if (ench == null) return;
+        if (ench == null) {
+            LOG.warn("handleEnchantment: unknown enchantment '{}'", text);
+            return;
+        }
 
         Map<Enchantment, Integer> enchants = new HashMap<>(EnchantmentHelper.getEnchantments(stack));
-        if (intValue <= 0) enchants.remove(ench);
-        else enchants.put(ench, intValue);
+        if (intValue <= 0) {
+            enchants.remove(ench);
+            LOG.info("handleEnchantment: removed {} (now {} enchants on Kaia)", text, enchants.size());
+        } else {
+            enchants.put(ench, intValue);
+            LOG.info("handleEnchantment: set {} to level {} ({} enchants on Kaia)", text, intValue, enchants.size());
+        }
         EnchantmentHelper.setEnchantments(enchants, stack);
     }
 

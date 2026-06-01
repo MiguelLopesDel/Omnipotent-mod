@@ -1,7 +1,9 @@
 package com.omnipotent.common.container;
 
+import com.mojang.logging.LogUtils;
 import com.omnipotent.common.backpack.InventoryKaia;
 import com.omnipotent.common.item.Kaia;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -11,6 +13,9 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import org.slf4j.Logger;
+
+import java.util.List;
 
 /**
  * Container menu for the Kaia multi-page backpack.
@@ -19,6 +24,8 @@ import net.minecraft.world.level.Level;
  * GUI: 240×256 (texture is 256×256, right 16px unused)
  */
 public class KaiaContainerMenu extends AbstractContainerMenu {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     static final int CRAFT_RESULT = 0;
     static final int CRAFT_MATRIX_START = 1;
@@ -34,8 +41,30 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     final ResultContainer craftResult;
     private Player player;
 
+    /**
+     * Client constructor — receives server NBT in extraData to avoid stale-state issues.
+     * The server writes the Kaia tag via OpenBackpackPacket; we apply it before loadFromNBT
+     * so the client always starts from the authoritative server state.
+     */
     public KaiaContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
-        this(containerId, playerInv, findKaia(playerInv));
+        this(containerId, playerInv, applyServerNbt(findKaia(playerInv), extraData));
+        LOGGER.debug("[KaiaContainer] CLIENT constructor — containerId={} page={}",
+                containerId, kaiaInventory.getCurrentPageIndex());
+    }
+
+    /** Apply the server's authoritative NBT tag to the client stack before building the container. */
+    private static ItemStack applyServerNbt(ItemStack stack, FriendlyByteBuf buf) {
+        try {
+            CompoundTag serverTag = buf.readNbt();
+            if (serverTag != null && !stack.isEmpty()) {
+                stack.setTag(serverTag);
+                LOGGER.debug("[KaiaContainer] Applied server NBT to client stack (CurPage={})",
+                        serverTag.contains("Pages") ? serverTag.getCompound("Pages").getInt("CurPage") : "?");
+            }
+        } catch (Exception e) {
+            LOGGER.warn("[KaiaContainer] Failed to read server NBT from buf: {}", e.getMessage());
+        }
+        return stack;
     }
 
     public KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack) {
@@ -45,9 +74,15 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         this.kaiaInventory = new InventoryKaia(stack);
         this.kaiaInventory.loadFromNBT();
 
+        LOGGER.debug("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
+                containerId, kaiaInventory.getCurrentPageIndex(), kaiaInventory.getLoadedPageCount());
+
         this.addDataSlot(new DataSlot() {
             @Override public int get() { return kaiaInventory.getCurrentPageIndex(); }
-            @Override public void set(int value) { kaiaInventory.setCurrentPage(value); }
+            @Override public void set(int value) {
+                LOGGER.debug("[KaiaContainer] DataSlot page sync: {} -> {}", kaiaInventory.getCurrentPageIndex(), value);
+                kaiaInventory.setCurrentPage(value);
+            }
         });
 
         this.craftMatrix = new TransientCraftingContainer(this, 3, 3);
@@ -85,12 +120,31 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public int getCurrentPage() { return kaiaInventory.getCurrentPageIndex(); }
     public int getMaxPage() { return kaiaInventory.getMaxPage(); }
 
+    /**
+     * Intercept server→client slot initialization to suppress saveToNBT calls.
+     * Without this, each of the 81 backpack slots being initialized from server data
+     * would trigger a saveToNBT(), potentially writing server's page-Y items into
+     * client's stale page-X and corrupting the multi-page structure.
+     */
+    @Override
+    public void initializeContents(int containerId, List<ItemStack> items, ItemStack carried) {
+        LOGGER.debug("[KaiaContainer] initializeContents — containerId={} slots={} clientPage={}",
+                containerId, items.size(), kaiaInventory.getCurrentPageIndex());
+        kaiaInventory.suppressSave = true;
+        super.initializeContents(containerId, items, carried);
+        kaiaInventory.suppressSave = false;
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int dir) {
+        int oldPage = kaiaInventory.getCurrentPageIndex();
         if (dir == 0)
-            kaiaInventory.setCurrentPage(kaiaInventory.getCurrentPageIndex() - 1);
+            kaiaInventory.setCurrentPage(oldPage - 1);
         else if (dir == 1)
-            kaiaInventory.setCurrentPage(kaiaInventory.getCurrentPageIndex() + 1);
+            kaiaInventory.setCurrentPage(oldPage + 1);
+
+        int newPage = kaiaInventory.getCurrentPageIndex();
+        LOGGER.debug("[KaiaContainer] clickMenuButton dir={} page {} -> {}", dir, oldPage, newPage);
 
         // Batch-update all backpack slot items from the new page.
         // Slot.getItem() returns the stored item (not container.getItem()),
@@ -115,7 +169,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
                 .getRecipeFor(RecipeType.CRAFTING, craftMatrix, level)
                 .ifPresentOrElse(
                     recipe -> craftResult.setItem(0, recipe.assemble(craftMatrix, level.registryAccess())),
-                    () -> craftResult.setItem(0, net.minecraft.world.item.ItemStack.EMPTY)
+                    () -> craftResult.setItem(0, ItemStack.EMPTY)
                 );
         }
     }
@@ -260,6 +314,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
+        LOGGER.debug("[KaiaContainer] removed — page={}", kaiaInventory.getCurrentPageIndex());
         kaiaInventory.saveToNBT();
         clearContainer(player, craftMatrix);
     }

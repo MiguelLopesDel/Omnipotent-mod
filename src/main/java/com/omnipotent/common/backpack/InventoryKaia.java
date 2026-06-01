@@ -1,6 +1,7 @@
 package com.omnipotent.common.backpack;
 
 import com.google.common.collect.Lists;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -8,6 +9,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
 
 import java.util.List;
 
@@ -23,6 +25,7 @@ import static com.omnipotent.constant.NbtNumberValues.maxCountSlot;
  */
 public class InventoryKaia implements Container {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int SLOTS_PER_PAGE = 81;
     private static final int MAX_PAGES = 100;
 
@@ -56,6 +59,8 @@ public class InventoryKaia implements Container {
 
     public int getMaxPage() { return MAX_PAGES; }
 
+    public int getLoadedPageCount() { return pages.size(); }
+
     public void setCurrentPage(int page) {
         if (page < 0) page = 0;
         else if (page >= MAX_PAGES) page = MAX_PAGES - 1;
@@ -86,6 +91,9 @@ public class InventoryKaia implements Container {
             loadPageItems(pageTag, stacks);
             pages.add(stacks);
         }
+
+        int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
+        LOGGER.debug("[InventoryKaia] loadFromNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
     }
 
     private void loadPageItems(CompoundTag pageTag, NonNullList<ItemStack> list) {
@@ -115,6 +123,9 @@ public class InventoryKaia implements Container {
         }
         pagesTag.put("PageList", pageList);
         root.put("Pages", pagesTag);
+
+        int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
+        LOGGER.debug("[InventoryKaia] saveToNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
     }
 
     private void savePageItems(CompoundTag pageTag, NonNullList<ItemStack> list) {

@@ -35,7 +35,12 @@ public record OpenBackpackPacket() {
             ItemStack kaia = findKaia(player);
             if (kaia == null) return;
 
-            NetworkHooks.openScreen(player, new KaiaMenuProvider(kaia));
+            // Write server's authoritative Kaia NBT into extraData so the client
+            // constructor can use it instead of its potentially stale local copy.
+            NetworkHooks.openScreen(player, new KaiaMenuProvider(kaia), buf -> {
+                net.minecraft.nbt.CompoundTag tag = kaia.getTag();
+                buf.writeNbt(tag != null ? tag : new net.minecraft.nbt.CompoundTag());
+            });
         });
         ctx.get().setPacketHandled(true);
     }

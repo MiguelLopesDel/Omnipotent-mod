@@ -63,15 +63,28 @@ public final class KaiaWrapper {
 
     public boolean isOwner(Player player) {
         if (!hasOwner()) return true;
-        return nbt.getString(ownerName).equals(player.getName().getString())
+        return nbt.getString(ownerName).equals(profileName(player))
                 && nbt.getString(ownerID).equals(player.getUUID().toString());
     }
 
     public void createOwnerIfNecessary(Entity entity) {
         if (!nbt.contains(ownerName))
-            nbt.putString(ownerName, entity.getName().getString());
+            nbt.putString(ownerName, profileName(entity));
         if (!nbt.contains(ownerID))
             nbt.putString(ownerID, entity.getUUID().toString());
+    }
+
+    /**
+     * Returns the stable game-profile username rather than the display name.
+     * Entity.getName() returns the custom name when one is set (e.g. activeCustomPlayerName),
+     * which breaks owner checks.  GameProfile.getName() is always the real account name.
+     */
+    private static String profileName(Entity entity) {
+        if (entity instanceof net.minecraft.server.level.ServerPlayer sp)
+            return sp.getGameProfile().getName();
+        if (entity instanceof net.minecraft.world.entity.player.Player p)
+            return p.getGameProfile().getName();
+        return entity.getName().getString();
     }
 
     public Optional<UUID> getOwnerUUID() {
@@ -94,8 +107,10 @@ public final class KaiaWrapper {
             if (server == null) return Optional.empty();
             Player player = server.getPlayerList().getPlayer(uuid);
             if (player == null) return Optional.empty();
+            // Compare against the game-profile name, not getName() which may return
+            // the custom display name set by activeCustomPlayerName.
             return getOwnerName()
-                    .filter(name -> name.equals(player.getName().getString()))
+                    .filter(name -> name.equals(profileName(player)))
                     .map(name -> player);
         });
     }

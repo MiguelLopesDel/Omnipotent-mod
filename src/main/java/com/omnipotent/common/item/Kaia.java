@@ -444,9 +444,19 @@ public class Kaia extends PickaxeItem {
     // DROP & ENTITY ITEM
     // =====================================================================
 
+    /**
+     * In 1.12.2 vanilla never checked this method during Q-drop.
+     * In 1.20.1 ServerPlayer.drop(boolean) calls it as a guard BEFORE proceeding:
+     *   if (!selected.onDroppedByPlayer(this)) return false; // block drop
+     *
+     * We return true so the drop proceeds server-side → ItemEntity is created
+     * → EntityJoinLevelEvent fires → Kaia is branded for G-key recovery.
+     * The item never actually hits the ground because EntityJoinLevelEvent
+     * cancels the join.
+     */
     @Override
     public boolean onDroppedByPlayer(ItemStack item, Player player) {
-        return false;
+        return true;
     }
 
     @Override

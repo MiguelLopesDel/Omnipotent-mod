@@ -113,7 +113,7 @@ public class InventoryKaia implements Container {
         }
 
         int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
-        LOGGER.info("[InventoryKaia] loadFromNBT — side={} curPage={} pages={} totalItems={}",
+        LOGGER.debug("[InventoryKaia] loadFromNBT — side={} curPage={} pages={} totalItems={}",
                 serverSide ? "SERVER" : "CLIENT", currentPage, pages.size(), totalItems);
         logPageContents("loadFromNBT", currentPage);
     }
@@ -146,8 +146,7 @@ public class InventoryKaia implements Container {
         root.put("Pages", pagesTag);
 
         int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
-        LOGGER.info("[InventoryKaia] saveToNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
-        logPageContents("saveToNBT", currentPage);
+        LOGGER.debug("[InventoryKaia] saveToNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
     }
 
     private void savePageItems(CompoundTag pageTag, NonNullList<ItemStack> list) {

@@ -1,0 +1,86 @@
+package com.omnipotent.client.gui;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.omnipotent.Omnipotent;
+import com.omnipotent.common.container.KaiaContainerMenu;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Client screen for the Kaia backpack — 9×9 grid + crafting + pagination.
+ */
+public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMenu> {
+
+    private static final ResourceLocation TEXTURE =
+            new ResourceLocation(Omnipotent.MODID, "textures/container/kaiacontainer.png");
+
+    private static final int TEX_WIDTH = 256;
+    private static final int TEX_HEIGHT = 256;
+
+    private Button prevButton;
+    private Button nextButton;
+
+    public KaiaBackpackScreen(KaiaContainerMenu menu, Inventory playerInv, Component title) {
+        super(menu, playerInv, title);
+        this.imageWidth = 256;
+        this.imageHeight = 256;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+
+        int x = (width - imageWidth) / 2;
+        int y = (height - imageHeight) / 2;
+
+        prevButton = addRenderableWidget(Button.builder(Component.literal("<"), btn -> {
+            // Send page-flip to server via vanilla clickMenuButton
+            if (minecraft.gameMode != null)
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
+        }).pos(x + 178, y + 22).size(20, 20).build());
+
+        nextButton = addRenderableWidget(Button.builder(Component.literal(">"), btn -> {
+            if (minecraft.gameMode != null)
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 1);
+        }).pos(x + 222, y + 22).size(20, 20).build());
+
+        updateButtonState();
+    }
+
+    private void updateButtonState() {
+        int page = menu.getCurrentPage();
+        prevButton.active = page > 0;
+        nextButton.active = page < menu.getMaxPage() - 1;
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics gfx, float partialTick, int mouseX, int mouseY) {
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        int x = (width - imageWidth) / 2;
+        int y = (height - imageHeight) / 2;
+
+        gfx.blit(TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics gfx, int mouseX, int mouseY) {
+        // Page indicator
+        String pageText = String.valueOf(menu.getCurrentPage() + 1);
+        int pw = this.font.width(pageText);
+        gfx.drawString(this.font, pageText, 207 - pw / 2, 27, 0x404040, false);
+
+        // Title
+        gfx.drawString(this.font, title.getString(), 178, 8, 0x404040, false);
+    }
+
+    @Override
+    public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
+        super.render(gfx, mouseX, mouseY, partialTick);
+        renderTooltip(gfx, mouseX, mouseY);
+    }
+}

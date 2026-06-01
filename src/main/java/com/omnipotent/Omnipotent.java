@@ -1,6 +1,7 @@
 package com.omnipotent;
 
 import com.mojang.logging.LogUtils;
+import com.omnipotent.common.container.ModMenuTypes;
 import com.omnipotent.common.entity.KaiaEntity;
 import com.omnipotent.common.event.EntityEvent;
 import com.omnipotent.common.item.Kaia;
@@ -58,6 +59,7 @@ public class Omnipotent {
 
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        ModMenuTypes.MENU_TYPES.register(modEventBus);
 
         // Network channel
         NetworkRegister.register();
@@ -70,6 +72,12 @@ public class Omnipotent {
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.MiningEvent());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
+
+        // Client-only: register screens
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> net.minecraft.client.gui.screens.MenuScreens.register(
+                        ModMenuTypes.KAIA_CONTAINER.get(),
+                        com.omnipotent.client.gui.KaiaBackpackScreen::new));
 
         LOGGER.info("Omnipotent mod loaded.");
     }

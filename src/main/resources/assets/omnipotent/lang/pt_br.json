@@ -109,5 +109,8 @@
   "function.description.excludeTileEntityDestruction": "Esta opção garante que os blocos do tipo TileEntity não sejam destruídos durante a mineração em área.",
   "function.description.teleportAllItemsToBackpack": "Teleporta todos os itens no alcance definido direto para o inventario da kaia, o valor a baixo é em blocos e 0 significa desativado.",
   "function.description.automaticSmelting": "Todos os itens minerados por Kaia serão automaticamente fundidos.",
-  "item.omnipotent.kaia": "Kaia"
+  "item.omnipotent.kaia": "Kaia",
+  "key.categories.omnipotent": "Omnipotent Mod",
+  "key.omnipotent.open_backpack": "Abrir Mochila Kaia",
+  "container.omnipotent.kaia": "Mochila Kaia"
 }

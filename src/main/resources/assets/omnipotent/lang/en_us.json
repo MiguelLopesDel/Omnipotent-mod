@@ -109,5 +109,8 @@
   "function.description.excludeTileEntityDestruction": "This option preserves TileEntity blocks from being destroyed during area block mining.",
   "function.description.teleportAllItemsToBackpack": "Teleports all items within the defined range directly to Kaia's inventory. The value below is in blocks, and 0 means disabled.",
   "function.description.automaticSmelting": "All items mined by Kaia will be automatically smelted.",
-  "item.omnipotent.kaia": "Kaia"
+  "item.omnipotent.kaia": "Kaia",
+  "key.categories.omnipotent": "Omnipotent Mod",
+  "key.omnipotent.open_backpack": "Open Kaia Backpack",
+  "container.omnipotent.kaia": "Kaia Backpack"
 }

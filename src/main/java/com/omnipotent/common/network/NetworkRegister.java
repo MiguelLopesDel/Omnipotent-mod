@@ -59,6 +59,12 @@ public class NetworkRegister {
                 .consumerMainThread(MoveAndBanItemsPacket::handle)
                 .add();
 
+        CHANNEL.messageBuilder(OpenBackpackPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(OpenBackpackPacket::decode)
+                .encoder(OpenBackpackPacket::encode)
+                .consumerMainThread(OpenBackpackPacket::handle)
+                .add();
+
         // S2C
         CHANNEL.messageBuilder(ChangedValuePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(ChangedValuePacket::decode)

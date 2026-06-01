@@ -1,15 +1,24 @@
 package com.omnipotent;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import com.omnipotent.common.container.ModMenuTypes;
+import com.omnipotent.common.dimension.SealedChunkGenerator;
 import com.omnipotent.common.entity.KaiaEntity;
 import com.omnipotent.common.event.EntityEvent;
+import com.omnipotent.common.event.SealedDimensionEvents;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.common.network.NetworkRegister;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -28,6 +37,11 @@ public class Omnipotent {
     public static final String NAME = "Omnipotent Mod";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    // === Dimension key ===
+
+    public static final ResourceKey<Level> SEALED_LEVEL =
+            ResourceKey.create(Registries.DIMENSION, new ResourceLocation(MODID, "sealed"));
+
     // === Registries ===
 
     public static final DeferredRegister<Item> ITEMS =
@@ -35,6 +49,9 @@ public class Omnipotent {
 
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
+
+    public static final DeferredRegister<Codec<? extends ChunkGenerator>> CHUNK_GENERATORS =
+            DeferredRegister.create(BuiltInRegistries.CHUNK_GENERATOR.key(), MODID);
 
     // === Items ===
 
@@ -51,6 +68,11 @@ public class Omnipotent {
                             .updateInterval(1)
                             .build("kaia"));
 
+    // === Chunk generators ===
+
+    public static final RegistryObject<Codec<? extends ChunkGenerator>> SEALED_GENERATOR_CODEC =
+            CHUNK_GENERATORS.register("sealed", () -> SealedChunkGenerator.CODEC);
+
     // === Constructor ===
 
     public Omnipotent() {
@@ -60,6 +82,7 @@ public class Omnipotent {
 
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        CHUNK_GENERATORS.register(modEventBus);
         ModMenuTypes.MENU_TYPES.register(modEventBus);
 
         // Network channel
@@ -74,6 +97,7 @@ public class Omnipotent {
         // Event handlers
         MinecraftForge.EVENT_BUS.register(new EntityEvent());
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.MiningEvent());
+        MinecraftForge.EVENT_BUS.register(new SealedDimensionEvents());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
 

@@ -142,16 +142,13 @@ public final class KaiaNbtPacket {
             player.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE / 15, level - 1, false, false));
         }
 
-        // Persist in Kaia NBT so inventoryTick can re-apply after relog/respawn
-        var mainHand = player.getMainHandItem();
-        if (mainHand.getItem() instanceof com.omnipotent.common.item.Kaia) {
-            var wrapper = new KaiaWrapper(mainHand);
-            // Remove ALL existing entries for this effect (handles old level values)
+        // Persist in Kaia NBT so inventoryTick can re-apply after relog/respawn.
+        // Search the full inventory — managerPotion runs on ANY Kaia, not just main hand.
+        com.omnipotent.util.KaiaUtil.findKaiaInInventory(player).ifPresent(wrapper -> {
             wrapper.removeAllFromList(KaiaConstantsNbt.kaiaPotion, text + "=");
-            // Only add if applying (not removing)
             if (intValue > 0)
                 wrapper.addInList(KaiaConstantsNbt.kaiaPotion, text + "=" + intValue);
-        }
+        });
     }
 
     private void handleGeneric(KaiaWrapper wrapper) {

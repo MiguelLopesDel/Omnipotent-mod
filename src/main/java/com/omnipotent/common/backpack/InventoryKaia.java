@@ -19,7 +19,7 @@ import static com.omnipotent.constant.NbtNumberValues.maxCountSlot;
  * Multi-page backpack inventory stored in the Kaia ItemStack NBT.
  *
  * SERVER side (serverSide=true):
- *   Items live in pages[] and are persisted to NBT on every change.
+ *   Items live in pages[]. Marked dirty on change, persisted on explicit saveToNBT().
  *
  * CLIENT side (serverSide=false):
  *   Items live in a flat displaySlots[] buffer. No writes to pages[] and
@@ -43,8 +43,8 @@ public class InventoryKaia implements Container {
     // Client: flat display buffer — never touches pages[], never saves NBT
     private final NonNullList<ItemStack> displaySlots;
 
-    /** When true, setChanged() won't trigger saveToNBT (used during batch slot refreshes). */
-    public boolean suppressSave;
+    /** True when items changed since last saveToNBT.  Persist on GUI close or world save. */
+    private boolean dirty;
 
     public InventoryKaia(ItemStack stack, boolean serverSide) {
         this.kaiaStack = stack;
@@ -133,11 +133,15 @@ public class InventoryKaia implements Container {
     }
 
     public void saveToNBT() {
+        if (!dirty) return;
+        dirty = false;
+
         CompoundTag root = kaiaStack.getOrCreateTag();
         CompoundTag pagesTag = new CompoundTag();
         pagesTag.putInt("CurPage", currentPage);
         ListTag pageList = new ListTag();
         for (NonNullList<ItemStack> page : pages) {
+            if (isEmptyPage(page)) continue;   // skip empty pages — save NBT space
             CompoundTag pageTag = new CompoundTag();
             savePageItems(pageTag, page);
             pageList.add(pageTag);
@@ -255,7 +259,14 @@ public class InventoryKaia implements Container {
 
     @Override
     public void setChanged() {
-        if (serverSide && !suppressSave) saveToNBT();
+        if (serverSide) dirty = true;
+    }
+
+    /** Returns true if this page has zero items. Used by saveToNBT to skip empty pages. */
+    private static boolean isEmptyPage(NonNullList<ItemStack> page) {
+        for (ItemStack s : page)
+            if (!s.isEmpty()) return false;
+        return true;
     }
 
     @Override public boolean stillValid(Player player) { return !kaiaStack.isEmpty(); }

@@ -145,9 +145,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public void initializeContents(int containerId, List<ItemStack> items, ItemStack carried) {
         LOGGER.info("[KaiaContainer] initializeContents — containerId={} slots={} clientPage={}",
                 containerId, items.size(), kaiaInventory.getCurrentPageIndex());
-        kaiaInventory.suppressSave = true;
         super.initializeContents(containerId, items, carried);
-        kaiaInventory.suppressSave = false;
     }
 
     @Override
@@ -162,15 +160,11 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         LOGGER.info("[KaiaContainer] clickMenuButton dir={} page {} -> {}", dir, oldPage, newPage);
 
         // Batch-update all backpack slot items from the new page.
-        // Slot.getItem() returns the stored item (not container.getItem()),
-        // so each slot must be refreshed when the page changes.
-        kaiaInventory.suppressSave = true;
         for (int i = BACKPACK_START; i <= BACKPACK_END; i++) {
             int idx = i - BACKPACK_START;
             this.slots.get(i).set(kaiaInventory.getItem(idx).copy());
         }
-        kaiaInventory.suppressSave = false;
-        kaiaInventory.saveToNBT();
+        kaiaInventory.saveToNBT(); // persist now so world-save always has latest state
         broadcastChanges();
         return true;
     }

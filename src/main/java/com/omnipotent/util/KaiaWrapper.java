@@ -188,10 +188,22 @@ public final class KaiaWrapper {
         }
     }
 
-    /** Remove ALL entries matching the given predicate from an NBT string list. */
+    /** Remove ALL entries whose value starts with the given prefix. */
     public void removeAllFromList(String key, String startsWith) {
-        ListTag list = nbt.getList(key, Tag.TAG_STRING);
-        list.removeIf(tag -> tag.getAsString().startsWith(startsWith));
+        ListTag old = nbt.getList(key, Tag.TAG_STRING);
+        ListTag fresh = new ListTag();
+        for (int i = 0; i < old.size(); i++) {
+            String s = old.getString(i);
+            if (!s.startsWith(startsWith))
+                fresh.add(old.get(i).copy());
+        }
+        nbt.put(key, fresh);
+    }
+
+    /** Replace an entire string list with the given entries (atomically). */
+    public void setStringList(String key, java.util.List<String> values) {
+        ListTag list = new ListTag();
+        for (String v : values) list.add(StringTag.valueOf(v));
         nbt.put(key, list);
     }
 

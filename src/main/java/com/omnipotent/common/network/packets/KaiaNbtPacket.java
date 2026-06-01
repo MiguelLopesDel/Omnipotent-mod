@@ -142,12 +142,14 @@ public final class KaiaNbtPacket {
             player.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE / 15, level - 1, false, false));
         }
 
-        // Persist in Kaia NBT so inventoryTick can re-apply after relog/respawn.
-        // Search the full inventory — managerPotion runs on ANY Kaia, not just main hand.
+        // Persist in Kaia NBT — rebuild the entire list atomically.
         com.omnipotent.util.KaiaUtil.findKaiaInInventory(player).ifPresent(wrapper -> {
-            wrapper.removeAllFromList(KaiaConstantsNbt.kaiaPotion, text + "=");
+            var current = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
+            String prefix = text + "=";
+            current.removeIf(s -> s.startsWith(prefix));     // Remove old entries for this effect
             if (intValue > 0)
-                wrapper.addInList(KaiaConstantsNbt.kaiaPotion, text + "=" + intValue);
+                current.add(prefix + intValue);              // Add new entry if applying
+            wrapper.setStringList(KaiaConstantsNbt.kaiaPotion, current);  // Atomic replace
         });
     }
 

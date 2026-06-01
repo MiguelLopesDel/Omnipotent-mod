@@ -159,7 +159,7 @@ dependencies {
     modLocalRuntime "top.theillusivec4.curios:curios-forge:${curios_version}"
 
     // JEI — optional integration (recipe viewer). Not a hard dependency.
-    modCompileOnly "mezz.jei:jei-1.20.1-forge-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-1.20.1-forge:${jei_version}"
     modLocalRuntime "mezz.jei:jei-1.20.1-forge:${jei_version}"
 
     // Draconic Evolution — optional integration (mob soul drops via Reaper enchantment).

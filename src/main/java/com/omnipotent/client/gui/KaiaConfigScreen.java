@@ -137,26 +137,29 @@ public class KaiaConfigScreen extends Screen {
         addRenderableWidget(searchBox);
 
         // Tab navigation row — sits between search bar and the entry list
-        int btnW = 62;
+        int btnW = 54;
         int spacing = btnW + 2;
-        int totalW = spacing * 4 + btnW;
+        int totalW = spacing * 5 + btnW;  // 6 buttons
         int startX = (width - totalW) / 2;
 
-        addRenderableWidget(Button.builder(Component.literal("Enchants"),
+        addRenderableWidget(Button.builder(Component.literal("Enchant"),
                 b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaEnchantmentScreen(this)))
                 .bounds(startX, NAV_Y, btnW, NAV_H).build());
-        addRenderableWidget(Button.builder(Component.literal("Effects"),
+        addRenderableWidget(Button.builder(Component.literal("Effect"),
                 b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaPotionApplyScreen(this)))
                 .bounds(startX + spacing, NAV_Y, btnW, NAV_H).build());
-        addRenderableWidget(Button.builder(Component.literal("Block FX"),
+        addRenderableWidget(Button.builder(Component.literal("Block"),
                 b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaBlockEffectsScreen(this)))
                 .bounds(startX + spacing * 2, NAV_Y, btnW, NAV_H).build());
-        addRenderableWidget(Button.builder(Component.literal("Entities"),
+        addRenderableWidget(Button.builder(Component.literal("Entity"),
                 b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaEntityBlacklistScreen(this)))
                 .bounds(startX + spacing * 3, NAV_Y, btnW, NAV_H).build());
-        addRenderableWidget(Button.builder(Component.literal("Players"),
+        addRenderableWidget(Button.builder(Component.literal("Player"),
                 b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaPlayerManagerScreen(this)))
                 .bounds(startX + spacing * 4, NAV_Y, btnW, NAV_H).build());
+        addRenderableWidget(Button.builder(Component.literal("Dim"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaDimensionScreen(this)))
+                .bounds(startX + spacing * 5, NAV_Y, btnW, NAV_H).build());
 
         rebuildShown();
         resetEditor();

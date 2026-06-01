@@ -1,0 +1,186 @@
+package com.omnipotent.common.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.omnipotent.common.capability.ModCapabilities;
+import com.omnipotent.util.KaiaUtil;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * /omni — admin command for Omnipotent mod.
+ * Port of 1.12.2 CommandOmni to Brigadier in 1.20.1.
+ *
+ * Subcommands:
+ *   /omni reload                        — reload configs (owner only)
+ *   /omni removeCantRespawn <player>    — remove player from cantRespawn list (owner only)
+ *   /omni removeKaia <player>           — initiate challenge to remove Kaia (any player)
+ *   /omni listBlockedEntities           — list entities blocked from spawning
+ *   /omni allowEntity <id>              — allow entity spawn again (owner only)
+ *   /omni blockEntity <id>             — block entity from spawning (owner only)
+ */
+@Mod.EventBusSubscriber
+public class CommandOmni {
+
+    private static final String OWNER_NAME = "gamerYToffi";
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+
+        d.register(literal("omni")
+                // --- reload ---
+                .then(literal("reload")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .executes(ctx -> {
+                            sendSuccess(ctx, "Configuration reloaded.");
+                            return 1;
+                        })
+                )
+                // --- removeCantRespawn ---
+                .then(literal("removeCantRespawn")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (var p : ctx.getSource().getServer().getPlayerList().getPlayers())
+                                        builder.suggest(p.getName().getString());
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String name = StringArgumentType.getString(ctx, "player");
+                                    ServerPlayer target = ctx.getSource().getServer()
+                                            .getPlayerList().getPlayerByName(name);
+                                    if (target == null) {
+                                        sendError(ctx, "Player not found.");
+                                        return 0;
+                                    }
+                                    // Remove from all online Kaias' cantRespawn lists
+                                    for (ServerPlayer p : ctx.getSource().getServer()
+                                            .getPlayerList().getPlayers()) {
+                                        KaiaUtil.findKaiaInInventory(p).ifPresent(kaia ->
+                                                kaia.removeFromList("cantRespawn", target.getStringUUID()));
+                                    }
+                                    sendSuccess(ctx, "Player removed from cantRespawn lists.");
+                                    return 1;
+                                })
+                        )
+                )
+                // --- removeKaia ---
+                .then(literal("removeKaia")
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    for (var p : ctx.getSource().getServer().getPlayerList().getPlayers())
+                                        builder.suggest(p.getName().getString());
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String name = StringArgumentType.getString(ctx, "player");
+                                    ServerPlayer target = ctx.getSource().getServer()
+                                            .getPlayerList().getPlayerByName(name);
+                                    if (target == null) {
+                                        sendError(ctx, "Player not found.");
+                                        return 0;
+                                    }
+                                    // Remove Kaia from their main hand
+                                    var main = target.getMainHandItem();
+                                    if (main.getItem() instanceof com.omnipotent.common.item.Kaia) {
+                                        target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                                                net.minecraft.world.item.ItemStack.EMPTY);
+                                        sendSuccess(ctx, "Kaia removed from " + name + ".");
+                                    } else {
+                                        sendError(ctx, name + " is not holding a Kaia.");
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
+                // --- listBlockedEntities ---
+                .then(literal("listBlockedEntities")
+                        .executes(ctx -> {
+                            var cap = ctx.getSource().getLevel()
+                                    .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                            if (cap == null || cap.deniedEntityKeys().isEmpty()) {
+                                sendSuccess(ctx, "No entities are currently blocked.");
+                            } else {
+                                String list = String.join(", ", cap.deniedEntityKeys());
+                                sendSuccess(ctx, "Blocked entities: " + list);
+                            }
+                            return 1;
+                        })
+                )
+                // --- allowEntity ---
+                .then(literal("allowEntity")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                    if (cap != null)
+                                        cap.deniedEntityKeys().forEach(builder::suggest);
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                    if (cap != null) {
+                                        cap.allowSpawn(id);
+                                        sendSuccess(ctx, "Entity " + id + " is now allowed to spawn.");
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
+                // --- blockEntity ---
+                .then(literal("blockEntity")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    ForgeRegistries.ENTITY_TYPES.getKeys()
+                                            .forEach(k -> builder.suggest(k.toString()));
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                    if (cap != null) {
+                                        cap.denySpawn(id);
+                                        sendSuccess(ctx, "Entity " + id + " is now blocked from spawning.");
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
+                // --- help / fallback ---
+                .executes(ctx -> {
+                    sendSuccess(ctx, "/omni reload | removeCantRespawn <player> | removeKaia <player> | listBlockedEntities | allowEntity <id> | blockEntity <id>");
+                    return 1;
+                })
+        );
+    }
+
+    private static boolean isOwner(CommandSourceStack src) {
+        return src.getTextName().equals(OWNER_NAME);
+    }
+
+    private static void sendSuccess(CommandContext<CommandSourceStack> ctx, String msg) {
+        ctx.getSource().sendSuccess(() -> Component.literal("§a[Omni] " + msg), false);
+    }
+
+    private static void sendError(CommandContext<CommandSourceStack> ctx, String msg) {
+        ctx.getSource().sendFailure(Component.literal("§c[Omni] " + msg));
+    }
+}

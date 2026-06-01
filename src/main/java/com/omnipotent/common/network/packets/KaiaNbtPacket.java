@@ -110,6 +110,7 @@ public final class KaiaNbtPacket {
                 case "kaiaattackshow" -> com.omnipotent.util.KaiaUtil.kaiaAttackShow(
                         player, Integer.parseInt(text.isEmpty() ? "-1" : text), boolValue);
                 case "getKaiaBetweenSaves" -> recoverKaiaFromSaves(player);
+                case KaiaConstantsNbt.kaiaDimension -> handleDimensionTeleport(player);
                 // --- Everything else (booleans, integers, strings) ---
                 default -> handleGeneric(wrapper);
             }
@@ -186,6 +187,32 @@ public final class KaiaNbtPacket {
                 return;
             }
         }
+    }
+
+    /** Parse "x,y,z" from text, find dimension by intValue index, and teleport player. */
+    private void handleDimensionTeleport(ServerPlayer player) {
+        try {
+            String[] parts = text.split(",");
+            if (parts.length < 3) return;
+            double x = Double.parseDouble(parts[0]);
+            double y = Double.parseDouble(parts[1]);
+            double z = Double.parseDouble(parts[2]);
+
+            // intValue contains the dimension registry index (mapped from the GUI)
+            var registry = player.getServer().registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION);
+            var dims = registry.entrySet().stream().toList();
+            if (intValue >= 0 && intValue < dims.size()) {
+                var key = dims.get(intValue).getKey();
+                var targetLevel = player.getServer().getLevel(key);
+                if (targetLevel != null) {
+                    // Move to another thread so teleport works cleanly
+                    player.getServer().execute(() -> {
+                        player.teleportTo(targetLevel, x, y, z, player.getYRot(), player.getXRot());
+                    });
+                }
+            }
+        } catch (NumberFormatException ignored) {}
     }
 
     /**

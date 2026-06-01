@@ -223,7 +223,12 @@ public final class KaiaUtil {
         }
     }
 
-    /** Spawn several lightning bolts scattered around the look direction — original 1.12.2 feel. */
+    /**
+     * Spawn several cosmetic lightning bolts scattered around the look direction.
+     * Bolts are visual-only (setVisualOnly=true) — they don't deal damage, set fire,
+     * or ignite blocks. Damage/death is handled exclusively by killChoice().
+     * Matches original CustomLightningBolt(effectOnly=true) behaviour.
+     */
     private static void spawnKillLightning(Player player) {
         var level = player.level();
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
@@ -234,10 +239,10 @@ public final class KaiaUtil {
             double dx = player.getX() + look.x * rand.nextInt(100) - 20;
             double dy = player.getY() + look.y * rand.nextInt(7);
             double dz = player.getZ() + look.z * rand.nextInt(100) - 20;
-            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT
-                    .create(serverLevel);
+            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(serverLevel);
             if (bolt != null) {
                 bolt.moveTo(dx, dy, dz);
+                bolt.setVisualOnly(true); // cosmetic — no fire, no damage, no block ignition
                 serverLevel.addFreshEntity(bolt);
             }
         }

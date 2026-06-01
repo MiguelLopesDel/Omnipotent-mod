@@ -112,5 +112,14 @@
   "item.omnipotent.kaia": "Kaia",
   "key.categories.omnipotent": "Omnipotent Mod",
   "key.omnipotent.open_backpack": "Abrir Mochila Kaia",
+  "key.omnipotent.open_config": "Abrir Configurações Kaia",
+  "key.omnipotent.player_manager": "Gerenciador de Jogadores",
+  "key.omnipotent.block_spectator": "Alternar Bloqueio Espectador",
+  "key.omnipotent.block_creative": "Alternar Bloqueio Criativo",
+  "key.omnipotent.summon_kaia": "Invocar Entidade Kaia",
+  "key.omnipotent.kaia_attack": "Atacar com Fantasmas Kaia",
+  "key.omnipotent.show_info": "Alternar Info da Kaia",
+  "key.omnipotent.return_kaia": "Retornar Kaia",
+  "key.omnipotent.get_kaia_between_saves": "Recuperar Kaia dos Saves",
   "container.omnipotent.kaia": "Mochila Kaia"
 }

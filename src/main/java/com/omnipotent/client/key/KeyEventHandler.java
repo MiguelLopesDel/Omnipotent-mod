@@ -6,18 +6,25 @@ import com.omnipotent.common.item.Kaia;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaNbtPacket;
 import com.omnipotent.common.network.packets.OpenBackpackPacket;
+import com.omnipotent.common.network.packets.ReturnKaiaPacket;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaUtil;
+import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.slf4j.Logger;
 
 @Mod.EventBusSubscriber(value = Dist.CLIENT)
 public class KeyEventHandler {
+
+    private static final Logger LOG = LogUtils.getLogger();
 
     @SubscribeEvent
     public static void onKeyInput(InputEvent.Key event) {
@@ -34,8 +41,13 @@ public class KeyEventHandler {
         }
 
         // G and Numpad2 work even without Kaia in hand (recovery keys)
-        if (ModKeybindings.RETURN_KAIA.consumeClick())
-            NetworkRegister.sendToServer(new com.omnipotent.common.network.packets.ReturnKaiaPacket());
+        if (ModKeybindings.RETURN_KAIA.consumeClick()) {
+            LOG.warn("[GaiaG] CLIENT — G pressed, sending packet to server");
+            mc.player.displayClientMessage(
+                    Component.literal("[DEBUG] G pressed — sending return packet")
+                            .withStyle(ChatFormatting.AQUA), false);
+            NetworkRegister.sendToServer(new ReturnKaiaPacket());
+        }
 
         if (ModKeybindings.GET_KAIA_BETWEEN_SAVES.consumeClick())
             NetworkRegister.sendToServer(new KaiaNbtPacket("getKaiaBetweenSaves", false));
@@ -75,6 +87,5 @@ public class KeyEventHandler {
                         NbtBooleanValues.showInfo.getValue(), !current));
             });
         }
-
     }
 }

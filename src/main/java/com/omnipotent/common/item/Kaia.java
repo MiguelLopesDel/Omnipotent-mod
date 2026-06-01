@@ -26,6 +26,8 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
@@ -79,6 +81,7 @@ public class Kaia extends PickaxeItem {
         moveAllItemsToPlayer(wrapper, player);
         managerPotion(wrapper, player);
         customNameManager(wrapper, player);
+        reachManager(wrapper, player);
         KaiaUtil.killInAreaConstantly(player, wrapper);
     }
 
@@ -293,8 +296,10 @@ public class Kaia extends PickaxeItem {
             if (effect == null) continue;
             var active = player.getEffect(effect);
             if (active == null || active.getDuration() < 100) {
+                // ambient=false, showParticles=false, showIcon=true — invisible particles but
+                // icon shows so the player knows which effects their Kaia is applying
                 player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        effect, Integer.MAX_VALUE / 15, Math.max(0, lvl - 1), false, false));
+                        effect, Integer.MAX_VALUE / 15, Math.max(0, lvl - 1), false, false, true));
             }
         }
     }
@@ -316,8 +321,66 @@ public class Kaia extends PickaxeItem {
     }
 
     // =====================================================================
+    // REACH DISTANCE
+    // =====================================================================
+
+    // Stable UUID for the Kaia reach attribute modifier — must not change between sessions
+    private static final java.util.UUID KAIA_REACH_UUID =
+            java.util.UUID.fromString("5c1f58b5-68ef-4c13-86bc-8e10c9e2a5b1");
+
+    private static void reachManager(KaiaWrapper wrapper, Player player) {
+        applyReachModifier(player, wrapper.getInteger(NbtNumberValues.blockReachDistance));
+    }
+
+    /** Apply the Kaia's custom reach distance as attribute modifiers on both block and entity reach. */
+    public static void applyReachModifier(Player player, int targetReach) {
+        // ForgeMod.BLOCK_REACH default = 4.5, ENTITY_REACH default = 3.0
+        setReachAttr(player, ForgeMod.BLOCK_REACH.get(),   targetReach, 4.5);
+        setReachAttr(player, ForgeMod.ENTITY_REACH.get(), targetReach, 3.0);
+    }
+
+    /** Remove the Kaia reach modifier — called when the player no longer has a Kaia. */
+    public static void removeReachModifier(Player player) {
+        removeAttr(player, ForgeMod.BLOCK_REACH.get());
+        removeAttr(player, ForgeMod.ENTITY_REACH.get());
+    }
+
+    private static void setReachAttr(Player player,
+                                      net.minecraft.world.entity.ai.attributes.Attribute attribute,
+                                      int targetReach, double defaultReach) {
+        var inst = player.getAttribute(attribute);
+        if (inst == null) return;
+        double bonus = targetReach - defaultReach;
+        var existing = inst.getModifier(KAIA_REACH_UUID);
+        // Skip redundant update — modifier already correct
+        if (existing != null && Math.abs(existing.getAmount() - bonus) < 0.001) return;
+        inst.removeModifier(KAIA_REACH_UUID);
+        if (bonus > 0) {
+            inst.addTransientModifier(new AttributeModifier(
+                    KAIA_REACH_UUID, "kaia_reach", bonus, AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    private static void removeAttr(Player player,
+                                    net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+        var inst = player.getAttribute(attribute);
+        if (inst != null) inst.removeModifier(KAIA_REACH_UUID);
+    }
+
+    // =====================================================================
     // DISPLAY
     // =====================================================================
+
+    /**
+     * Suppress the vanilla purple enchantment glint when the rainbow flag is on.
+     * MixinItemRenderer draws its own rainbow glint instead.
+     */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        if (stack.hasTag() && stack.getTag().getBoolean(NbtBooleanValues.rgbEnchantmentGlitch.getValue()))
+            return false;
+        return super.isFoil(stack);
+    }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {

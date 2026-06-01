@@ -104,6 +104,7 @@ public class EntityEvent {
                 abilities.flying = false;
                 player.onUpdateAbilities();
             }
+            com.omnipotent.common.item.Kaia.removeReachModifier(player);
         }
     }
 

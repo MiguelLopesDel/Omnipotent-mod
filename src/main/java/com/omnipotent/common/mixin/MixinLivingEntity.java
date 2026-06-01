@@ -8,6 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,6 +21,11 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
 
     @Unique
     private boolean captureDropsAbsolute;
+
+    // Shadowed for creditKillToPlayer — equivalent of 1.12.2 setRecentlyHit(60)
+    @Shadow @Nullable protected Player lastHurtByPlayer;
+    @Shadow protected int lastHurtByPlayerTime;
+    @Shadow public abstract void setLastHurtByMob(@Nullable LivingEntity mob);
 
     // Block effects that Kaia's owner has blacklisted
     @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z",
@@ -71,5 +77,18 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
     @Override
     public void setAbsoluteHealth(float health) {
         ((LivingEntity)(Object)this).setHealth(health);
+    }
+
+    /**
+     * Explicitly credits this kill to {@code player} for loot-table resolution.
+     * Sets lastHurtByPlayer (player kill credit + advancements) and lastHurtByMob
+     * (KILLER_ENTITY loot context param → looting enchantment level).
+     * Mirrors the 1.12.2 killMobs() explicit setRecentlyHit(60) call.
+     */
+    @Override
+    public void creditKillToPlayer(Player player) {
+        this.lastHurtByPlayer = player;
+        this.lastHurtByPlayerTime = 100;
+        this.setLastHurtByMob(player);
     }
 }

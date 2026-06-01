@@ -20,9 +20,16 @@ public final class AbsoluteOfCreatorDamage {
     private AbsoluteOfCreatorDamage() {}
 
     public static DamageSource of(@Nullable Entity attacker) {
-        if (attacker == null)
-            return attacker.level().damageSources().magic();
-
+        if (attacker == null) {
+            // No attacker available — use the server overworld as fallback level
+            var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server != null) {
+                var overworld = server.overworld();
+                return overworld.damageSources().magic();
+            }
+            // Truly unreachable in normal gameplay; satisfies the compiler
+            throw new IllegalStateException("AbsoluteOfCreatorDamage.of(null) called outside server context");
+        }
         var holder = attacker.level().damageSources().magic().typeHolder();
         return new DamageSource(holder, attacker, attacker, null);
     }

@@ -109,6 +109,7 @@ public final class KaiaNbtPacket {
                 case "kaiasummonswords" -> com.omnipotent.util.KaiaUtil.summonKaiaEntities(player, 5);
                 case "kaiaattackshow" -> com.omnipotent.util.KaiaUtil.kaiaAttackShow(
                         player, Integer.parseInt(text.isEmpty() ? "-1" : text), boolValue);
+                case "getKaiaBetweenSaves" -> recoverKaiaFromSaves(player);
                 // --- Everything else (booleans, integers, strings) ---
                 default -> handleGeneric(wrapper);
             }
@@ -185,5 +186,72 @@ public final class KaiaNbtPacket {
                 return;
             }
         }
+    }
+
+    /**
+     * Search all world save files for lost Kaias belonging to this player and
+     * restore the most recent one to their inventory.
+     * Port of 1.12.2 functionManageKaiaBetweenSaves.
+     */
+    private static void recoverKaiaFromSaves(ServerPlayer player) {
+        // Only run if player has no Kaia and no branded Kaias
+        if (com.omnipotent.util.KaiaUtil.hasInInventoryKaia(player)) return;
+        if (player.getCapability(com.omnipotent.common.capability.ModCapabilities.KAIA_BRAND)
+                .map(cap -> !cap.peekKaias().isEmpty()).orElse(false)) return;
+
+        try {
+            var savesDir = player.getServer().getServerDirectory().toPath()
+                    .resolve("..").resolve("saves").normalize();
+            if (!java.nio.file.Files.exists(savesDir)) return;
+
+            java.util.HashMap<Long, net.minecraft.world.item.ItemStack> kaias = new java.util.HashMap<>();
+            var currentWorld = player.getServer().getWorldData().getLevelName();
+
+            java.nio.file.Files.list(savesDir)
+                    .filter(java.nio.file.Files::isDirectory)
+                    .filter(d -> !d.getFileName().toString().equals(currentWorld))
+                    .forEach(worldDir -> {
+                        var playerDataDir = worldDir.resolve("playerdata");
+                        if (!java.nio.file.Files.exists(playerDataDir)) return;
+                        var playerFile = playerDataDir.resolve(player.getStringUUID() + ".dat");
+                        if (!java.nio.file.Files.exists(playerFile)) return;
+                        try {
+                            var nbt = net.minecraft.nbt.NbtIo.readCompressed(
+                                    java.nio.file.Files.newInputStream(playerFile));
+                            var opt = findKaiaInPlayerNbt(nbt);
+                            if (opt.isPresent()) {
+                                kaias.put(playerFile.toFile().lastModified(), opt.get());
+                                removeKaiaFromNbt(nbt);
+                                net.minecraft.nbt.NbtIo.writeCompressed(nbt,
+                                        java.nio.file.Files.newOutputStream(playerFile));
+                            }
+                        } catch (java.io.IOException ignored) {}
+                    });
+
+            if (!kaias.isEmpty()) {
+                var kaia = kaias.get(java.util.Collections.max(kaias.keySet()));
+                player.getInventory().add(kaia);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static java.util.Optional<net.minecraft.world.item.ItemStack> findKaiaInPlayerNbt(
+            net.minecraft.nbt.CompoundTag nbt) {
+        var inv = nbt.getList("Inventory", 10);
+        for (int i = 0; i < inv.size(); i++) {
+            var slot = inv.getCompound(i);
+            if ("omnipotent:kaia".equals(slot.getString("id"))) {
+                var stack = net.minecraft.world.item.ItemStack.of(slot);
+                inv.remove(i);
+                return java.util.Optional.of(stack);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    private static void removeKaiaFromNbt(net.minecraft.nbt.CompoundTag nbt) {
+        var inv = nbt.getList("Inventory", 10);
+        inv.removeIf(tag -> tag instanceof net.minecraft.nbt.CompoundTag ct
+                && "omnipotent:kaia".equals(ct.getString("id")));
     }
 }

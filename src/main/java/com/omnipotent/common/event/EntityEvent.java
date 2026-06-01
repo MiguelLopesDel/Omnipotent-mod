@@ -3,17 +3,25 @@ package com.omnipotent.common.event;
 import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.capability.IBlockMode;
 import com.omnipotent.common.capability.ModCapabilities;
+import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -139,6 +147,63 @@ public class EntityEvent {
                 event.setCanceled(true);
             }
         }
+    }
+
+    // ========================================================================
+    // OWNER PROTECTION — pickup + join + returnKaia
+    // ========================================================================
+
+    /** Non-owners cannot pick up Kaia items from the ground. */
+    @SubscribeEvent
+    public void onItemPickup(EntityItemPickupEvent event) {
+        if (!(event.getItem().getItem().getItem() instanceof Kaia)) return;
+        if (event.getEntity().level().isClientSide) return;
+        Player player = event.getEntity();
+        ItemStack stack = event.getItem().getItem();
+        if (!stack.hasTag()) return;
+        if (!new KaiaWrapper(stack).isOwner(player))
+            event.setCanceled(true);
+    }
+
+    /**
+     * When a Kaia ItemEntity spawns in the world (dropped, container destroyed, etc.),
+     * store it in the owner's IKaiaBrand capability so they can recover it with G key.
+     * If the owner is offline, the Kaia is NOT destroyed — it waits on the ground.
+     * Matches 1.12.2 EntityEvent.onEntityItemJoinWorld.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof ItemEntity ie)) return;
+        if (!(ie.getItem().getItem() instanceof Kaia)) return;
+        if (event.getLevel().isClientSide()) return;
+
+        KaiaWrapper wrapper = new KaiaWrapper(ie.getItem());
+
+        // Unowned Kaia → make invulnerable until claimed
+        if (!wrapper.hasOwner()) {
+            ie.setInvulnerable(true);
+            ie.setDefaultPickUpDelay();
+            return;
+        }
+
+        // Try to deliver to online owner
+        wrapper.getOwner().ifPresentOrElse(owner -> {
+            owner.sendSystemMessage(Component.literal(
+                    ChatFormatting.AQUA + "Your Kaia is nearby — press G to return it"));
+            owner.getCapability(ModCapabilities.KAIA_BRAND)
+                    .ifPresent(cap -> cap.brandKaias(java.util.List.of(ie.getItem().copy())));
+            // Spawn cosmetic lightning
+            var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create((ServerLevel) ie.level());
+            if (bolt != null) {
+                bolt.moveTo(ie.getX(), ie.getY(), ie.getZ());
+                ie.level().addFreshEntity(bolt);
+            }
+            ie.discard();
+        }, () -> {
+            // Owner offline — keep item on ground
+            ie.setInvulnerable(true);
+            ie.setDefaultPickUpDelay();
+        });
     }
 
     /**

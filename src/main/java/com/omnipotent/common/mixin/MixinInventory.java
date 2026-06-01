@@ -66,6 +66,18 @@ public abstract class MixinInventory {
         }
     }
 
+    // protect deleteStack — only allow deletion of Kaia with "noowner" flag
+    // Port of 1.12.2 MixinInventoryPlayer.deleteStack injection
+    @Inject(method = "removeItem(Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
+    private void protectKaiaDelete(ItemStack stack, CallbackInfo ci) {
+        if (!(stack.getItem() instanceof Kaia)) return;
+        var tag = stack.getOrCreateTag();
+        if (!tag.contains("noowner"))
+            ci.cancel();
+        else
+            tag.remove("noowner");
+    }
+
     private static boolean isCallerTrusted() {
         StackTraceElement[] trace = Thread.currentThread().getStackTrace();
         if (trace.length > 3) {

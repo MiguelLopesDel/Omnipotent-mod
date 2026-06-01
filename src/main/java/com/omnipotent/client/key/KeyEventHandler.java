@@ -64,5 +64,13 @@ public class KeyEventHandler {
                         NbtBooleanValues.showInfo.getValue(), !current));
             });
         }
+
+        // G — return branded Kaias to inventory (works even without Kaia in hand)
+        if (ModKeybindings.RETURN_KAIA.consumeClick())
+            NetworkRegister.sendToServer(new com.omnipotent.common.network.packets.ReturnKaiaPacket());
+
+        // Numpad2 — recover Kaia from other save files (between saves)
+        if (ModKeybindings.GET_KAIA_BETWEEN_SAVES.consumeClick())
+            NetworkRegister.sendToServer(new KaiaNbtPacket("getKaiaBetweenSaves", false));
     }
 }

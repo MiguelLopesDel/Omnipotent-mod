@@ -58,6 +58,18 @@ public class ModKeybindings {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_MULTIPLY,
             "key.categories.omnipotent");
 
+    /** G — return branded Kaias to owner inventory */
+    public static final KeyMapping RETURN_KAIA = new KeyMapping(
+            "key.omnipotent.return_kaia",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G,
+            "key.categories.omnipotent");
+
+    /** Numpad 2 — recover Kaia from save files (between saves) */
+    public static final KeyMapping GET_KAIA_BETWEEN_SAVES = new KeyMapping(
+            "key.omnipotent.get_kaia_between_saves",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_2,
+            "key.categories.omnipotent");
+
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(OPEN_KAIA_BACKPACK);
@@ -68,5 +80,7 @@ public class ModKeybindings {
         event.register(SUMMON_KAIA);
         event.register(KAIA_ATTACK);
         event.register(TOGGLE_SHOW_INFO);
+        event.register(RETURN_KAIA);
+        event.register(GET_KAIA_BETWEEN_SAVES);
     }
 }

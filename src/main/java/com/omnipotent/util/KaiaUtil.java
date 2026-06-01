@@ -47,6 +47,7 @@ public final class KaiaUtil {
     public static Optional<KaiaWrapper> findKaiaInInventory(@Nullable Entity entity) {
         if (!(entity instanceof Player player)) return Optional.empty();
         try {
+            deleteDuplicateKaias(player);
             ItemStack offhand = player.getOffhandItem();
             if (offhand.getItem() instanceof Kaia)
                 return KaiaWrapper.wrapIfKaia(offhand);
@@ -132,6 +133,39 @@ public final class KaiaUtil {
      */
     public static void filterEntities(List<Entity> entities, Player owner, KaiaWrapper kaia) {
         entities.removeIf(e -> !checkIfKaiaCanKill(e, owner, kaia, false));
+    }
+
+    // ========================================================================
+    // DUPLICATE DETECTION — deleteDuplicateKaias
+    // ========================================================================
+
+    /**
+     * Removes duplicate Kaias from the player's inventory by comparing identify UUIDs.
+     * Called at the start of findKaiaInInventory to ensure a player never has 2+
+     * copies of the same Kaia. Port of 1.12.2 deleteDuplicateKaias().
+     */
+    public static void deleteDuplicateKaias(Player player) {
+        var inv = player.getInventory();
+        java.util.List<KaiaWrapper> found = new java.util.ArrayList<>();
+        for (int i = 0; i < inv.items.size(); i++) {
+            ItemStack a = inv.items.get(i);
+            if (!(a.getItem() instanceof com.omnipotent.common.item.Kaia)) continue;
+            KaiaWrapper wa = new KaiaWrapper(a);
+            for (int j = i + 1; j < inv.items.size(); j++) {
+                ItemStack b = inv.items.get(j);
+                if (!(b.getItem() instanceof com.omnipotent.common.item.Kaia)) continue;
+                KaiaWrapper wb = new KaiaWrapper(b);
+                if (wa.getIdentify().equals(wb.getIdentify())) {
+                    inv.items.set(j, ItemStack.EMPTY);
+                    found.add(wa);
+                }
+            }
+        }
+        // Also check offhand
+        KaiaWrapper.wrapIfKaia(player.getOffhandItem()).ifPresent(offhand -> {
+            boolean dup = found.stream().anyMatch(f -> f.getIdentify().equals(offhand.getIdentify()));
+            if (dup) player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        });
     }
 
     /**

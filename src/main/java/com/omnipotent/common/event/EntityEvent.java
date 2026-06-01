@@ -229,7 +229,6 @@ public class EntityEvent {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        LOG.warn("[KaiaDrop] EntityJoinLevelEvent RAW — entityClass={} canceled={} levelSide={}", event.getEntity().getClass().getSimpleName(), event.isCanceled(), event.getLevel().isClientSide());
         if (!(event.getEntity() instanceof ItemEntity ie)) return;
         if (!(ie.getItem().getItem() instanceof Kaia)) return;
         if (event.getLevel().isClientSide()) return;

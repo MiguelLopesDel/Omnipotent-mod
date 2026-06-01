@@ -55,7 +55,7 @@ public class ModCapabilities {
         @SubscribeEvent
         public static void onAttachEntity(AttachCapabilitiesEvent<Entity> event) {
             if (!(event.getObject() instanceof Player)) return;
-            event.addCapability(KEY_KAIA_BRAND, new SimpleProvider<>(KAIA_BRAND, new KaiaBrandItems()));
+            event.addCapability(KEY_KAIA_BRAND, new KaiaBrandProvider()); // serializable — persists through death
             event.addCapability(KEY_BLOCK_MODE,  new SimpleProvider<>(BLOCK_MODE,  new BlockModePlayer()));
         }
 

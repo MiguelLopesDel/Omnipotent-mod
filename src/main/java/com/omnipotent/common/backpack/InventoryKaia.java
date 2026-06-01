@@ -295,36 +295,45 @@ public class InventoryKaia implements Container {
         LOGGER.info("  [{}] page{} items: [{}]", ctx, pageIdx, sb.length() > 0 ? sb : "empty");
     }
 
+    /**
+     * Add items into the backpack: merge into existing stacks first, then fill empty slots.
+     * Searches ALL pages (not just loaded ones) — matches original 1.12.2 behavior.
+     */
     public void addItems(List<ItemStack> items) {
+        int limit = getMaxStackSize();
         for (ItemStack incoming : items) {
             if (incoming.isEmpty()) continue;
-            for (int p = 0; p < pages.size(); p++) {
-                NonNullList<ItemStack> page = pages.get(p);
+
+            // Pass 1: merge into existing matching stacks across all pages
+            outer:
+            for (int p = 0; p < MAX_PAGES; p++) {
+                NonNullList<ItemStack> page = getPage(p);
                 for (int s = 0; s < page.size(); s++) {
                     ItemStack slot = page.get(s);
-                    if (ItemStack.isSameItemSameTags(slot, incoming)) {
-                        int space = getMaxStackSize() - slot.getCount();
+                    if (!slot.isEmpty() && ItemStack.isSameItemSameTags(slot, incoming)) {
+                        int space = limit - slot.getCount();
                         if (space > 0) {
                             int toMove = Math.min(space, incoming.getCount());
                             slot.grow(toMove);
                             incoming.shrink(toMove);
                         }
                     }
-                    if (incoming.isEmpty()) break;
+                    if (incoming.isEmpty()) break outer;
                 }
-                if (incoming.isEmpty()) break;
             }
+
+            // Pass 2: place remainder in the first empty slot across all pages
             if (!incoming.isEmpty()) {
-                for (int p = 0; p <= currentPage + 1 && p < MAX_PAGES; p++) {
+                outer2:
+                for (int p = 0; p < MAX_PAGES; p++) {
                     NonNullList<ItemStack> page = getPage(p);
                     for (int s = 0; s < page.size(); s++) {
                         if (page.get(s).isEmpty()) {
                             page.set(s, incoming.copy());
                             incoming.setCount(0);
-                            break;
+                            break outer2;
                         }
                     }
-                    if (incoming.isEmpty()) break;
                 }
             }
         }

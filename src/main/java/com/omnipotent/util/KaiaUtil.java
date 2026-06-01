@@ -185,6 +185,32 @@ public final class KaiaUtil {
     }
 
     // ========================================================================
+    // ITEM COLLECTION UTILITIES
+    // ========================================================================
+
+    /**
+     * Merges stacks with the same item+NBT into single stacks.
+     * Matches original UtilityHelper.compactListItemStacks().
+     */
+    public static void compactDrops(List<ItemStack> drops) {
+        List<ItemStack> result = new java.util.ArrayList<>();
+        for (ItemStack incoming : drops) {
+            if (incoming.isEmpty()) continue;
+            boolean merged = false;
+            for (ItemStack existing : result) {
+                if (ItemStack.isSameItemSameTags(existing, incoming)) {
+                    existing.grow(incoming.getCount());
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) result.add(incoming.copy());
+        }
+        drops.clear();
+        drops.addAll(result);
+    }
+
+    // ========================================================================
     // MINING — area block breaking
     // ========================================================================
 
@@ -302,12 +328,23 @@ public final class KaiaUtil {
                 .map(recipe -> recipe.getResultItem(level.registryAccess()).copy());
     }
 
+    /**
+     * Deliver mining drops respecting autoBackPack flag.
+     * autoBackPack=true  → compact + add to Kaia backpack
+     * autoBackPack=false → spawn ItemEntities at player's feet (original behavior)
+     */
     private static void deliverDropsToPlayer(ServerPlayer player, List<ItemStack> drops, KaiaWrapper kaia) {
-        for (ItemStack drop : drops) {
-            if (drop.isEmpty()) continue;
-            if (!player.getInventory().add(drop)) {
-                // Overflow drops at player's feet
-                player.drop(drop, false);
+        if (drops.isEmpty()) return;
+        compactDrops(drops);
+        drops.removeIf(ItemStack::isEmpty);
+        if (drops.isEmpty()) return;
+
+        if (kaia.getBoolean(NbtBooleanValues.autoBackPack)) {
+            kaia.addItemsToBackpack(drops, player.containerMenu);
+        } else {
+            for (ItemStack drop : drops) {
+                if (!drop.isEmpty())
+                    player.drop(drop, false);
             }
         }
     }

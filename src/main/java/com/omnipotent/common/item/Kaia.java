@@ -228,13 +228,17 @@ public class Kaia extends PickaxeItem {
 
         List<ItemEntity> nearby = player.level().getEntitiesOfClass(ItemEntity.class,
                 new AABB(player.blockPosition()).inflate(range));
+        if (nearby.isEmpty()) return;
 
+        // Collect item stacks, then compact (merge same-type stacks) before inserting
+        List<ItemStack> drops = new java.util.ArrayList<>();
         for (ItemEntity ie : nearby) {
-            ItemStack drop = ie.getItem().copy();
-            if (!player.getInventory().add(drop))
-                player.drop(drop, false);
+            drops.add(ie.getItem().copy());
             ie.discard();
         }
+        KaiaUtil.compactDrops(drops);
+
+        wrapper.addItemsToBackpack(drops, player.containerMenu);
     }
 
     // =====================================================================

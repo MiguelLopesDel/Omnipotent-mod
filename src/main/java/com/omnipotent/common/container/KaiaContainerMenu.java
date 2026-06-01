@@ -128,6 +128,13 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public int getCurrentPage() { return kaiaInventory.getCurrentPageIndex(); }
     public int getMaxPage() { return kaiaInventory.getMaxPage(); }
 
+    /** Called when items arrive externally (e.g. floor-sweep, mining drops) while the GUI is open. */
+    public void addItemsExtern(List<ItemStack> drops) {
+        kaiaInventory.addItems(drops);
+        kaiaInventory.saveToNBT();
+        broadcastChanges();
+    }
+
     /**
      * Intercept server→client slot initialization to suppress saveToNBT calls.
      * Without this, each of the 81 backpack slots being initialized from server data

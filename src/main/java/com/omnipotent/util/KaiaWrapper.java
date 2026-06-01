@@ -227,6 +227,29 @@ public final class KaiaWrapper {
         return listContainsElement(bannedItems, key.toString());
     }
 
+    // --- Backpack item addition ---
+
+    /**
+     * Add a list of items into the Kaia backpack (InventoryKaia), merging into
+     * existing stacks where possible. Saves NBT afterward.
+     * Pass the open KaiaContainerMenu if the GUI is currently open so that the
+     * live in-memory inventory is used (avoids stale-page issues).
+     */
+    public void addItemsToBackpack(List<net.minecraft.world.item.ItemStack> drops,
+                                   net.minecraft.world.inventory.AbstractContainerMenu openMenu) {
+        if (drops.isEmpty()) return;
+        // If the Kaia container GUI is open, add through the live in-memory inventory
+        if (openMenu instanceof com.omnipotent.common.container.KaiaContainerMenu kaiaMenu) {
+            kaiaMenu.addItemsExtern(drops);
+        } else {
+            com.omnipotent.common.backpack.InventoryKaia inv =
+                    new com.omnipotent.common.backpack.InventoryKaia(kaia, true);
+            inv.loadFromNBT();
+            inv.addItems(drops);
+            inv.saveToNBT();
+        }
+    }
+
     // --- Identity ---
 
     public UUID getIdentify() {

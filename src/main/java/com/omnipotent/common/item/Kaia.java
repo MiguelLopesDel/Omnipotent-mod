@@ -27,10 +27,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 
@@ -276,14 +272,36 @@ public class Kaia extends PickaxeItem {
     // =====================================================================
 
     private static void managerPotion(KaiaWrapper wrapper, Player player) {
+        // Remove effects that are blocked by Kaia
         List<String> blocked = wrapper.getStringList(effectsBlockeds);
-        if (blocked.isEmpty()) return;
-        Set<String> blockedSet = new HashSet<>(blocked);
+        if (!blocked.isEmpty()) {
+            Set<String> blockedSet = new HashSet<>(blocked);
+            player.getActiveEffects().removeIf(instance -> {
+                var key = ForgeRegistries.MOB_EFFECTS.getKey(instance.getEffect());
+                return key != null && blockedSet.contains(key.toString());
+            });
+        }
 
-        player.getActiveEffects().removeIf(instance -> {
-            var key = ForgeRegistries.MOB_EFFECTS.getKey(instance.getEffect());
-            return key != null && blockedSet.contains(key.toString());
-        });
+        // Re-apply permanent effects from kaiaPotion NBT if they are missing or about to expire
+        // Format stored: "resourcelocation=level" e.g. "minecraft:speed=1"
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return;
+        var potionList = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
+        for (String entry : potionList) {
+            int sep = entry.lastIndexOf('=');
+            if (sep < 0) continue;
+            String id  = entry.substring(0, sep);
+            int    lvl = org.apache.commons.lang3.math.NumberUtils.toInt(entry.substring(sep + 1), 1);
+            var rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+            if (rl == null) continue;
+            net.minecraft.world.effect.MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(rl);
+            if (effect == null) continue;
+            var active = player.getEffect(effect);
+            // Re-apply if missing or less than 100 ticks remaining
+            if (active == null || active.getDuration() < 100) {
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        effect, Integer.MAX_VALUE / 15, Math.max(0, lvl - 1), false, false));
+            }
+        }
     }
 
     // =====================================================================
@@ -387,57 +405,6 @@ public class Kaia extends PickaxeItem {
                             Component.translatable("kaia.message.void").withStyle(ChatFormatting.DARK_RED), false));
         }
         return super.onEntityItemUpdate(stack, entity);
-    }
-
-    // =====================================================================
-    // BACKPACK CAPABILITY
-    // =====================================================================
-
-    @Override
-    public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return new KaiaBackpackProvider(stack);
-    }
-
-    /**
-     * Exposes the 81-slot multi-page backpack as an IItemHandler capability.
-     */
-    private static class KaiaBackpackProvider implements ICapabilityProvider {
-        private final ItemStack stack;
-        private final LazyOptional<IItemHandler> handler;
-
-        KaiaBackpackProvider(ItemStack stack) {
-            this.stack = stack;
-            this.handler = LazyOptional.of(() -> new KaiaItemHandler(stack));
-        }
-
-        @Override
-        public <T> LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap,
-                                                   @Nullable Direction side) {
-            if (cap == ForgeCapabilities.ITEM_HANDLER)
-                return handler.cast();
-            return LazyOptional.empty();
-        }
-    }
-
-    /**
-     * IItemHandler backed by InventoryKaia NBT storage.
-     */
-    private static class KaiaItemHandler extends ItemStackHandler {
-        private final ItemStack kaiaStack;
-
-        KaiaItemHandler(ItemStack stack) {
-            super(81);
-            this.kaiaStack = stack;
-        }
-
-        @Override
-        public void onContentsChanged(int slot) {
-            // Sync to NBT
-            CompoundTag root = kaiaStack.getOrCreateTag();
-            CompoundTag pagesTag = root.getCompound("Pages");
-            pagesTag.putInt("CurPage", 0);
-            root.put("Pages", pagesTag);
-        }
     }
 
     // =====================================================================

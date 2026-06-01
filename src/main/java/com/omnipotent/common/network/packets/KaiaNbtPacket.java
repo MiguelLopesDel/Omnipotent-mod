@@ -121,11 +121,27 @@ public final class KaiaNbtPacket {
                 net.minecraft.resources.ResourceLocation.tryParse(text));
         if (effect == null) return;
 
+        // Apply/remove the effect on the player
         if (intValue == 0) {
             player.removeEffect(effect);
         } else {
             int level = Math.min(Math.max(intValue, 1), 255);
             player.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE / 15, level - 1, false, false));
+        }
+
+        // Persist in Kaia NBT so inventoryTick can re-apply after relog/respawn
+        var mainHand = player.getMainHandItem();
+        if (mainHand.getItem() instanceof com.omnipotent.common.item.Kaia) {
+            var wrapper = new KaiaWrapper(mainHand);
+            String entry = text + "=" + intValue;
+            String removeKey = text + "=";
+            // Remove any existing entry for this effect
+            var list = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
+            list.removeIf(s -> s.startsWith(removeKey) || s.equals(text));
+            for (String s : list) wrapper.removeFromList(KaiaConstantsNbt.kaiaPotion, s);
+            // Re-add updated list
+            for (String s : list) wrapper.addInList(KaiaConstantsNbt.kaiaPotion, s);
+            if (intValue > 0) wrapper.addInList(KaiaConstantsNbt.kaiaPotion, entry);
         }
     }
 

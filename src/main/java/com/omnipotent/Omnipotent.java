@@ -7,17 +7,19 @@ import com.omnipotent.common.event.EntityEvent;
 import com.omnipotent.common.event.SealedDimensionEvents;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.common.network.NetworkRegister;
+import com.omnipotent.util.UtilityHelper;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
@@ -46,6 +48,9 @@ public class Omnipotent {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
 
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
     // === Items ===
 
     public static final RegistryObject<Item> KAIA =
@@ -61,6 +66,15 @@ public class Omnipotent {
                             .updateInterval(1)
                             .build("kaia"));
 
+    // === Creative Tab ===
+
+    public static final RegistryObject<CreativeModeTab> KAIA_TAB =
+            CREATIVE_TABS.register("omnipotent", () -> CreativeModeTab.builder()
+                    .title(UtilityHelper.coloringRainbow("Omnipotent Mod", 50))
+                    .icon(() -> new ItemStack(KAIA.get()))
+                    .displayItems((params, output) -> output.accept(KAIA.get()))
+                    .build());
+
     // === Constructor ===
 
     public Omnipotent() {
@@ -70,13 +84,11 @@ public class Omnipotent {
 
         ITEMS.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
+        CREATIVE_TABS.register(modEventBus);
         ModMenuTypes.MENU_TYPES.register(modEventBus);
 
         // Network channel
         NetworkRegister.register();
-
-        // Add items to creative tabs
-        modEventBus.addListener(this::addCreative);
 
         // Client setup event (register screens after DeferredRegister resolves)
         modEventBus.addListener(this::clientSetup);
@@ -90,12 +102,6 @@ public class Omnipotent {
                 () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
 
         LOGGER.info("Omnipotent mod loaded.");
-    }
-
-    private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(KAIA.get());
-        }
     }
 
     private void clientSetup(FMLClientSetupEvent event) {

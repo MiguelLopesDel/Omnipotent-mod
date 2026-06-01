@@ -349,4 +349,79 @@ public class InventoryKaia implements Container {
         }
         setChanged();
     }
+
+    // ====================================================================
+    // SORT
+    // ====================================================================
+
+    /**
+     * Sort all items across all pages by registry name, merge same-type stacks,
+     * and compact into contiguous pages (no gaps).  Server-side only.
+     */
+    public void sortAllPages() {
+        // 1. Collect all non-empty stacks from all pages
+        List<ItemStack> all = new java.util.ArrayList<>();
+        for (NonNullList<ItemStack> page : pages)
+            for (ItemStack s : page)
+                if (!s.isEmpty()) all.add(s.copy());
+
+        // 2. Sort by registry key path
+        all.sort((a, b) -> {
+            var ka = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(a.getItem());
+            var kb = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(b.getItem());
+            String sa = ka != null ? ka.getPath() : a.getItem().toString();
+            String sb_ = kb != null ? kb.getPath() : b.getItem().toString();
+            return sa.compareTo(sb_);
+        });
+
+        // 3. Merge same-item stacks (respecting max stack size)
+        int limit = getMaxStackSize();
+        List<ItemStack> merged = new java.util.ArrayList<>();
+        for (ItemStack incoming : all) {
+            if (incoming.isEmpty()) continue;
+            for (ItemStack existing : merged) {
+                if (ItemStack.isSameItemSameTags(existing, incoming)) {
+                    int space = limit - existing.getCount();
+                    if (space > 0) {
+                        int move = Math.min(space, incoming.getCount());
+                        existing.grow(move);
+                        incoming.shrink(move);
+                    }
+                }
+            }
+            if (!incoming.isEmpty()) merged.add(incoming.copy());
+        }
+
+        // 4. Clear all pages and redistribute
+        for (NonNullList<ItemStack> page : pages) page.clear();
+        int pageIdx = 0, slotIdx = 0;
+        for (ItemStack stack : merged) {
+            if (pageIdx >= MAX_PAGES) break;
+            getPage(pageIdx).set(slotIdx, stack);
+            if (++slotIdx >= SLOTS_PER_PAGE) { slotIdx = 0; pageIdx++; }
+        }
+
+        setChanged();
+    }
+
+    /**
+     * Search all pages for items whose registry name contains {@code query}
+     * (case-insensitive). Returns pairs of (pageIndex, slotIndex).
+     */
+    public java.util.List<java.util.Map.Entry<Integer,Integer>> search(String query) {
+        var results = new java.util.ArrayList<java.util.Map.Entry<Integer,Integer>>();
+        if (query.isEmpty()) return results;
+        String lower = query.toLowerCase();
+        for (int p = 0; p < pages.size(); p++) {
+            NonNullList<ItemStack> page = pages.get(p);
+            for (int s = 0; s < page.size(); s++) {
+                ItemStack stack = page.get(s);
+                if (stack.isEmpty()) continue;
+                var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+                if (key != null && key.getPath().toLowerCase().contains(lower))
+                    results.add(new java.util.AbstractMap.SimpleEntry<>(p, s));
+            }
+        }
+        return results;
+    }
 }

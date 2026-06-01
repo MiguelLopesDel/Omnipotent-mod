@@ -1,31 +1,33 @@
 package com.omnipotent.client.gui;
 
+import com.mojang.logging.LogUtils;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaNbtPacket;
 import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.Logger;
 
 import java.util.Map;
 
 /**
  * Manages enchantments on the Kaia item.
- * Click an enchantment to add it at the given level; click again to remove.
+ * ✔ Green check = active  |  Click to add / remove  |  Type level in box
  */
 public class KaiaEnchantmentScreen extends KaiaListScreen {
 
-    private EditBox levelBox;
-
+    private static final Logger LOG = LogUtils.getLogger();
     private static final int PANEL = 46;
+    private EditBox levelBox;
 
     public KaiaEnchantmentScreen(Screen parent) {
         super(Component.translatable("guikaia.enchantment"), parent);
@@ -40,17 +42,26 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
         Map<Enchantment, Integer> current = kaia != null
                 ? EnchantmentHelper.getEnchantments(kaia.getStack()) : Map.of();
 
+        LOG.info("EnchantmentScreen: building {} rows, {} active",
+                ForgeRegistries.ENCHANTMENTS.getEntries().size(), current.size());
+
         for (var entry : ForgeRegistries.ENCHANTMENTS.getEntries()) {
             Enchantment ench = entry.getValue();
             String id = entry.getKey().location().toString();
             int lvl = current.getOrDefault(ench, 0);
 
-            Component label = lvl > 0
-                    ? Component.literal(ench.getFullname(lvl).getString() + "  [" + lvl + "]")
-                    : ench.getFullname(1);
+            Component label;
+            if (lvl > 0) {
+                label = Component.literal("✔ ").withStyle(ChatFormatting.GREEN)
+                        .append(ench.getFullname(lvl).plainCopy().withStyle(ChatFormatting.YELLOW))
+                        .append(Component.literal("  [" + lvl + "]").withStyle(ChatFormatting.GOLD));
+            } else {
+                label = Component.literal("   ").append(ench.getFullname(1).plainCopy()
+                        .withStyle(ench.isCurse() ? ChatFormatting.RED : ChatFormatting.GREEN));
+            }
 
             Row row = new Row(id, ench.getFullname(1).getString(), label);
-            row.color = ench.isCurse() ? 0xFF5555 : lvl > 0 ? 0xFFFF55 : 0xA8FFCF;
+            row.color = lvl > 0 ? 0xFFFF55 : ench.isCurse() ? 0xFF5555 : 0xA8FFCF;
             row.highlighted = lvl > 0;
             row.payload = ench;
             allRows.add(row);
@@ -70,7 +81,7 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
     @Override
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
         gfx.drawCenteredString(font,
-                Component.literal("Click to add / remove enchantment"),
+                Component.literal("✔ = Active  |  Click to toggle  |  Type level below"),
                 width / 2, height - PANEL + 6, 0xAAAAAA);
         gfx.drawString(font, Component.literal("Level:"),
                 width / 2 - 68, height - PANEL + 29, 0xCCCCCC, false);
@@ -80,38 +91,37 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
     @Override
     protected void onRowClicked(Row row) {
         Enchantment ench = (Enchantment) row.payload;
-        KaiaWrapper kaia = getKaia();
-        if (kaia == null) return;
+        boolean wasActive = row.highlighted;
+        int lvl = wasActive ? 0 : parseLevelBox();
 
-        int currentLvl = EnchantmentHelper.getEnchantments(kaia.getStack())
-                .getOrDefault(ench, 0);
-
-        int targetLvl = currentLvl > 0 ? 0 : parseLevelBox();
+        LOG.info("EnchantmentScreen: clicked {} (wasActive={}, newLvl={})", row.id, wasActive, lvl);
         NetworkRegister.sendToServer(
-                new KaiaNbtPacket(KaiaConstantsNbt.kaiaEnchant, row.id, targetLvl));
-        // optimistic update
-        buildRows();
-        updateFilter();
+                new KaiaNbtPacket(KaiaConstantsNbt.kaiaEnchant, row.id, lvl));
+
+        // Optimistic update — instant visual feedback
+        row.highlighted = !wasActive;
+        if (!wasActive) {
+            row.label = Component.literal("✔ ").withStyle(ChatFormatting.GREEN)
+                    .append(ench.getFullname(lvl).plainCopy().withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal("  [" + lvl + "]").withStyle(ChatFormatting.GOLD));
+            row.color = ench.isCurse() ? 0xFF5555 : 0xFFFF55;
+        } else {
+            row.label = Component.literal("   ").append(ench.getFullname(1).plainCopy()
+                    .withStyle(ench.isCurse() ? ChatFormatting.RED : ChatFormatting.GREEN));
+            row.color = ench.isCurse() ? 0xFF5555 : 0xA8FFCF;
+        }
     }
 
-    @Override
-    public boolean charTyped(char c, int mods) {
+    @Override public boolean charTyped(char c, int mods) {
         if (levelBox.isFocused()) return levelBox.charTyped(c, mods);
         return super.charTyped(c, mods);
     }
-
-    @Override
-    public boolean keyPressed(int key, int scan, int mods) {
+    @Override public boolean keyPressed(int key, int scan, int mods) {
         if (levelBox.isFocused() && levelBox.keyPressed(key, scan, mods)) return true;
         return super.keyPressed(key, scan, mods);
     }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
-        if (levelBox.mouseClicked(mx, my, btn)) {
-            setFocused(levelBox);
-            return true;
-        }
+    @Override public boolean mouseClicked(double mx, double my, int btn) {
+        if (levelBox.mouseClicked(mx, my, btn)) { setFocused(levelBox); return true; }
         return super.mouseClicked(mx, my, btn);
     }
 

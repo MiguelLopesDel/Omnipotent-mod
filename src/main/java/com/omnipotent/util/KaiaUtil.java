@@ -13,21 +13,27 @@ import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.Squid;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
+import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.Callable;
 
 import static com.omnipotent.constant.NbtBooleanValues.*;
 import static com.omnipotent.constant.NbtNumberValues.*;
@@ -212,7 +218,21 @@ public final class KaiaUtil {
                 return true;
             }
 
-            living.kill();
+            // Explicitly credit the kill to the player BEFORE the damage sequence.
+            // Mirrors 1.12.2 killMobs() setRecentlyHit(60): guarantees lastHurtByPlayer and
+            // lastHurtByMob are set even if absoluteAttackEntityFrom falls back to kill()
+            // (which uses genericKill with no player entity → drops wouldn't have looting).
+            var iLiving = (com.omnipotent.acessor.IEntityLivingBase) living;
+            iLiving.creditKillToPlayer(owner);
+
+            var killSource = owner.damageSources().playerAttack(owner);
+
+            // absoluteAttackEntityFrom zeroes invulnerableTime and falls back to kill() if hurt() fails.
+            iLiving.absoluteAttackEntityFrom(killSource, Float.MAX_VALUE);
+
+            // Safety-net second death pass — matches 1.12.2 onAbsoluteDeath() call after attackEntity().
+            // No-op if entity is already dead (die() checks this.dead internally).
+            iLiving.onAbsoluteDeath(killSource);
 
             // Draconic Evolution: attempt mob soul drop via Reaper enchantment
             if (com.omnipotent.integration.DragonicIntegration.isLoaded()) {
@@ -480,24 +500,24 @@ public final class KaiaUtil {
         if (area > 1 && area % 2 != 0) {
             breakBlocksInArea(area, player, pos, kaia);
         } else {
-            // Single block break with fortune & auto-smelt
-            Level level = player.level();
-            BlockPos[] positions = {pos};
-            List<ItemStack> drops = collectBlockDrops(player, positions, kaia);
-            level.removeBlock(pos, false); // removeBlock avoids vanilla drop logic — we collect drops manually
-            deliverDropsToPlayer(player, drops, kaia, pos);
+            ServerLevel level = (ServerLevel) player.level();
+            MiningResult result = collectBlockDrops(player, new BlockPos[]{pos}, kaia);
+            level.removeBlock(pos, false);
+            spawnXP(level, pos, (int) result.xp());
+            deliverDropsToPlayer(player, result.drops(), kaia, pos);
         }
     }
 
     public static void breakBlocksInArea(int area, ServerPlayer player, BlockPos center, KaiaWrapper kaia) {
-        Level level = player.level();
+        ServerLevel level = (ServerLevel) player.level();
         int half = area / 2;
 
-        // If noBreakTileEntity is set, only break the center block if the area has TEs
+        // If noBreakTileEntity is set, only break the center block when the area contains TEs
         if (kaia.getBoolean(noBreakTileEntity) && areaHasTileEntities(level, center, half)) {
-            List<ItemStack> drops = collectBlockDrops(player, new BlockPos[]{center}, kaia);
+            MiningResult result = collectBlockDrops(player, new BlockPos[]{center}, kaia);
             level.removeBlock(center, false);
-            deliverDropsToPlayer(player, drops, kaia, center);
+            spawnXP(level, center, (int) result.xp());
+            deliverDropsToPlayer(player, result.drops(), kaia, center);
             return;
         }
 
@@ -513,15 +533,28 @@ public final class KaiaUtil {
             }
         }
 
-        // Collect drops with fortune
-        List<ItemStack> allDrops = collectBlockDrops(player,
-                toBreak.toArray(new BlockPos[0]), kaia);
+        MiningResult result = collectBlockDrops(player, toBreak.toArray(new BlockPos[0]), kaia);
+        deliverDropsToPlayer(player, result.drops(), kaia, center);
+        spawnXP(level, center, (int) result.xp());
 
-        // Destroy blocks
-        for (BlockPos bp : toBreak)
-            level.removeBlock(bp, false);
-
-        deliverDropsToPlayer(player, allDrops, kaia, center);
+        // Remove blocks in batches of 1000 per tick to avoid server lag on huge areas.
+        // Areas >150 000 blocks use setBlock (skips block update cascade, matching 1.12.2).
+        final boolean useFast = toBreak.size() > 150_000;
+        TickScheduler.schedule(Duration.ofMillis(50), new Callable<Boolean>() {
+            private int idx = 0;
+            @Override
+            public Boolean call() {
+                int end = Math.min(idx + 1000, toBreak.size());
+                for (; idx < end; idx++) {
+                    BlockPos bp = toBreak.get(idx);
+                    if (useFast)
+                        level.setBlock(bp, Blocks.AIR.defaultBlockState(), 3);
+                    else
+                        level.removeBlock(bp, false);
+                }
+                return idx >= toBreak.size();
+            }
+        });
     }
 
     private static boolean areaHasTileEntities(Level level, BlockPos center, int half) {
@@ -533,56 +566,90 @@ public final class KaiaUtil {
         return false;
     }
 
-    private static List<ItemStack> collectBlockDrops(ServerPlayer player, BlockPos[] positions, KaiaWrapper kaia) {
-        List<ItemStack> drops = new ArrayList<>();
+    /**
+     * Collects drops and XP for each block in {@code positions}.
+     *
+     * Auto-smelt works on the actual drops (not the block item), matching 1.12.2:
+     *   - fortune already baked into drops via Block.getDrops(..., tool)
+     *   - each smeltable drop is replaced by its furnace result × drop count
+     *   - an additional fortune multiplier is applied to the result count (matching 1.12.2 behavior)
+     *   - furnace XP scales with result count after the fortune multiplier
+     *   - block break XP from getExpDrop is accumulated separately
+     *
+     * The drop list is compacted when it exceeds 5 000 entries to avoid OOM on huge areas.
+     */
+    private static MiningResult collectBlockDrops(ServerPlayer player, BlockPos[] positions, KaiaWrapper kaia) {
+        List<ItemStack> allDrops = new ArrayList<>();
+        float totalXp = 0f;
         ServerLevel level = (ServerLevel) player.level();
         boolean autoSmelt = kaia.getBoolean(automaticSmelting);
+        int fortuneLevel = EnchantmentHelper.getItemEnchantmentLevel(
+                Enchantments.BLOCK_FORTUNE, player.getMainHandItem());
 
         for (BlockPos pos : positions) {
             var state = level.getBlockState(pos);
             if (state.isAir()) continue;
 
-            var block = state.getBlock();
+            // Block break XP (fortune-aware for ores that care)
+            totalXp += state.getExpDrop(level, level.getRandom(), pos, fortuneLevel, 0);
+
+            // Drops with fortune applied via tool (Block.getDrops honours item enchantments)
+            List<ItemStack> blockDrops = new ArrayList<>(Block.getDrops(
+                    state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem()));
+
+            if (blockDrops.isEmpty()) {
+                var blockItem = state.getBlock().asItem();
+                if (blockItem != Items.AIR)
+                    blockDrops.add(new ItemStack(blockItem));
+            }
 
             if (autoSmelt) {
-                var smeltResult = getSmeltingResult(level, pos);
-                if (smeltResult.isPresent()) {
-                    drops.add(smeltResult.get());
-                    continue;
+                List<ItemStack> processed = new ArrayList<>(blockDrops.size());
+                for (ItemStack drop : blockDrops) {
+                    var recipe = getSmeltingRecipeFor(level, drop);
+                    if (recipe.isPresent()) {
+                        var r = recipe.get();
+                        ItemStack result = r.getResultItem(level.registryAccess()).copy();
+                        // Scale result count by drop count (1 raw_iron × 4 drops → 4 iron_ingot)
+                        result.setCount(result.getCount() * drop.getCount());
+                        // Extra fortune multiplier on smelt result, matching 1.12.2
+                        if (fortuneLevel > 0) {
+                            int mult = level.getRandom().nextInt(fortuneLevel + 2);
+                            if (mult == 0) mult = 1;
+                            result.setCount(result.getCount() * mult);
+                        }
+                        // Furnace XP scales with final result count
+                        totalXp += r.getExperience() * result.getCount();
+                        processed.add(result);
+                    } else {
+                        processed.add(drop);
+                    }
                 }
-            }
-
-            // Get normal block drops with fortune
-            var blockDrops = Block.getDrops(state, level, pos,
-                    level.getBlockEntity(pos), player, player.getMainHandItem());
-
-            // If block has no natural loot table (e.g. bedrock), drop the block itself
-            if (blockDrops.isEmpty()) {
-                var blockItem = block.asItem();
-                if (blockItem != Items.AIR) {
-                    drops.add(new ItemStack(blockItem));
-                }
+                allDrops.addAll(processed);
             } else {
-                drops.addAll(blockDrops);
+                allDrops.addAll(blockDrops);
             }
+
+            // Compact when large to avoid OOM on huge areas (matches 1.12.2 5 000-entry threshold)
+            if (allDrops.size() > 5_000) compactDrops(allDrops);
         }
-        return drops;
+        return new MiningResult(allDrops, totalXp);
     }
 
-    private static Optional<ItemStack> getSmeltingResult(Level level, BlockPos pos) {
-        // Get the item form of the block and check furnace recipe
-        var state = level.getBlockState(pos);
-        var blockItem = state.getBlock().asItem();
-        if (blockItem == net.minecraft.world.item.Items.AIR) return Optional.empty();
-
-        var input = new ItemStack(blockItem);
-        var recipes = level.getRecipeManager()
-                .getRecipesFor(net.minecraft.world.item.crafting.RecipeType.SMELTING,
-                        new net.minecraft.world.SimpleContainer(input), level);
-        return recipes.stream()
-                .findFirst()
-                .map(recipe -> recipe.getResultItem(level.registryAccess()).copy());
+    private static Optional<SmeltingRecipe> getSmeltingRecipeFor(Level level, ItemStack stack) {
+        if (stack.isEmpty()) return Optional.empty();
+        return level.getRecipeManager()
+                .getRecipesFor(RecipeType.SMELTING, new SimpleContainer(stack), level)
+                .stream().findFirst();
     }
+
+    private static void spawnXP(ServerLevel level, BlockPos pos, int xp) {
+        if (xp <= 0) return;
+        level.addFreshEntity(new ExperienceOrb(
+                level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, xp));
+    }
+
+    private record MiningResult(List<ItemStack> drops, float xp) {}
 
     /**
      * Deliver mining drops.

@@ -17,6 +17,7 @@ public class MiningEvent {
     public void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
+        if (player.isCreative()) return;
         if (!KaiaUtil.withKaiaMainHand(player)) return;
 
         KaiaUtil.decideBreakBlock((ServerPlayer) player, event.getPos());

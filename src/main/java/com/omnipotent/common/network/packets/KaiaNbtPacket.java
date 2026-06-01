@@ -93,6 +93,10 @@ public final class KaiaNbtPacket {
                     if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.playersDontKill, text);
                     else wrapper.removeFromList(KaiaConstantsNbt.playersDontKill, text);
                 }
+                case KaiaConstantsNbt.entitiesCantKill -> {
+                    if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.entitiesCantKill, text);
+                    else wrapper.removeFromList(KaiaConstantsNbt.entitiesCantKill, text);
+                }
                 case KaiaConstantsNbt.bannedGuis -> wrapper.banGui(text);
                 // --- Everything else (booleans, integers, strings) ---
                 default -> handleGeneric(wrapper);

@@ -134,6 +134,30 @@ public class KaiaConfigScreen extends Screen {
         searchBox.setResponder(s -> rebuildShown());
         addRenderableWidget(searchBox);
 
+        // Navigation buttons to sub-screens
+        int btnW = 70;
+        int btnH = 12;
+        int btnY = height - btnH - 2;
+        int spacing = btnW + 3;
+        int totalW = spacing * 4 + btnW;
+        int startX = (width - totalW) / 2;
+
+        addRenderableWidget(Button.builder(Component.literal("Enchants"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaEnchantmentScreen()))
+                .bounds(startX, btnY, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("Effects"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaPotionApplyScreen()))
+                .bounds(startX + spacing, btnY, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("Block FX"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaBlockEffectsScreen()))
+                .bounds(startX + spacing * 2, btnY, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("Entities"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaEntityBlacklistScreen()))
+                .bounds(startX + spacing * 3, btnY, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("Players"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(new KaiaPlayerManagerScreen()))
+                .bounds(startX + spacing * 4, btnY, btnW, btnH).build());
+
         rebuildShown();
         resetEditor();
     }

@@ -98,6 +98,17 @@ public final class KaiaNbtPacket {
                     else wrapper.removeFromList(KaiaConstantsNbt.entitiesCantKill, text);
                 }
                 case KaiaConstantsNbt.bannedGuis -> wrapper.banGui(text);
+                // --- Block mode toggles (J/F keys) ---
+                case KaiaConstantsNbt.kaiaBlockSpectator -> player.getCapability(
+                        com.omnipotent.common.capability.ModCapabilities.BLOCK_MODE).ifPresent(m ->
+                        m.setBlockNoEditMode(!m.getBlockNoEditMode()));
+                case KaiaConstantsNbt.kaiaBlockCreative -> player.getCapability(
+                        com.omnipotent.common.capability.ModCapabilities.BLOCK_MODE).ifPresent(m ->
+                        m.setBlockCreativeMode(!m.getBlockCreativeMode()));
+                // --- KaiaEntity summon / attack ---
+                case "kaiasummonswords" -> com.omnipotent.util.KaiaUtil.summonKaiaEntities(player, 5);
+                case "kaiaattackshow" -> com.omnipotent.util.KaiaUtil.kaiaAttackShow(
+                        player, Integer.parseInt(text.isEmpty() ? "-1" : text), boolValue);
                 // --- Everything else (booleans, integers, strings) ---
                 default -> handleGeneric(wrapper);
             }

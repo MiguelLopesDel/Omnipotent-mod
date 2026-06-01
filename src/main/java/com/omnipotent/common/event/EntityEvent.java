@@ -1,6 +1,8 @@
 package com.omnipotent.common.event;
 
 import com.omnipotent.acessor.IEntityPlayer;
+import com.omnipotent.common.capability.IBlockMode;
+import com.omnipotent.common.capability.ModCapabilities;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
@@ -8,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -21,11 +24,42 @@ import java.util.stream.Collectors;
 
 public class EntityEvent {
 
+    /** Sync IKaiaBrand capability to server on player login (port of PlayerLoggedInEventHandler). */
+    @SubscribeEvent
+    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // IKaiaBrand is attached per-entity — just ensure it's available server-side.
+        // If the player had Kaias in their KaiaBrand list from a previous session,
+        // they're already loaded via capability serialization.
+        player.getCapability(ModCapabilities.KAIA_BRAND).ifPresent(cap -> {
+            // Restore any Kaias from the brand list back to inventory if inventory is empty
+            var kaias = cap.popAllKaias();
+            for (var kaia : kaias) {
+                if (!player.getInventory().add(kaia))
+                    player.drop(kaia, false);
+            }
+        });
+    }
+
+
+
     @SubscribeEvent
     public void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
 
         boolean hasKaia = KaiaUtil.hasInInventoryKaia(player);
+
+        if (hasKaia && player instanceof ServerPlayer sp) {
+            // blockCreativeMode: if flag set and player is in Creative → force Survival
+            // blockNoEditMode:   if flag set and player is in Spectator → force Survival
+            IBlockMode blockMode = sp.getCapability(ModCapabilities.BLOCK_MODE).orElse(null);
+            if (blockMode != null) {
+                boolean blockCreative  = blockMode.getBlockCreativeMode() && sp.isCreative();
+                boolean blockSpectator = blockMode.getBlockNoEditMode() && sp.isSpectator();
+                if (blockCreative || blockSpectator)
+                    sp.setGameMode(GameType.SURVIVAL);
+            }
+        }
 
         if (hasKaia) {
             // Health never drops below 5

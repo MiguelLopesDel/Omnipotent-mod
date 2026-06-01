@@ -14,21 +14,59 @@ public class ModKeybindings {
 
     public static final KeyMapping OPEN_KAIA_BACKPACK = new KeyMapping(
             "key.omnipotent.open_backpack",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_B,
-            "key.categories.omnipotent"
-    );
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B,
+            "key.categories.omnipotent");
 
     public static final KeyMapping OPEN_KAIA_CONFIG = new KeyMapping(
             "key.omnipotent.open_config",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_R,
-            "key.categories.omnipotent"
-    );
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
+            "key.categories.omnipotent");
+
+    /** H — open player manager screen */
+    public static final KeyMapping OPEN_PLAYER_MANAGER = new KeyMapping(
+            "key.omnipotent.player_manager",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H,
+            "key.categories.omnipotent");
+
+    /** J — toggle Block Spectator mode */
+    public static final KeyMapping BLOCK_SPECTATOR = new KeyMapping(
+            "key.omnipotent.block_spectator",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J,
+            "key.categories.omnipotent");
+
+    /** F — toggle Block Creative mode */
+    public static final KeyMapping BLOCK_CREATIVE = new KeyMapping(
+            "key.omnipotent.block_creative",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F,
+            "key.categories.omnipotent");
+
+    /** Numpad + — summon 5 KaiaEntity companions */
+    public static final KeyMapping SUMMON_KAIA = new KeyMapping(
+            "key.omnipotent.summon_kaia",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_ADD,
+            "key.categories.omnipotent");
+
+    /** Numpad - — direct summoned KaiaEntities to attack the targeted entity */
+    public static final KeyMapping KAIA_ATTACK = new KeyMapping(
+            "key.omnipotent.kaia_attack",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_SUBTRACT,
+            "key.categories.omnipotent");
+
+    /** Numpad * — toggle showInfo HUD */
+    public static final KeyMapping TOGGLE_SHOW_INFO = new KeyMapping(
+            "key.omnipotent.show_info",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_MULTIPLY,
+            "key.categories.omnipotent");
 
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(OPEN_KAIA_BACKPACK);
         event.register(OPEN_KAIA_CONFIG);
+        event.register(OPEN_PLAYER_MANAGER);
+        event.register(BLOCK_SPECTATOR);
+        event.register(BLOCK_CREATIVE);
+        event.register(SUMMON_KAIA);
+        event.register(KAIA_ATTACK);
+        event.register(TOGGLE_SHOW_INFO);
     }
 }

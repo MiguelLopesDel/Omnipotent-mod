@@ -259,6 +259,116 @@ public final class KaiaUtil {
         }
     }
 
+    // ========================================================================
+    // KAIAENTITY — summon and attack
+    // ========================================================================
+
+    /**
+     * Summon up to {@code limit} KaiaEntity companions around the player.
+     * Each entity orbits at a slightly offset angle (index).
+     * Already-summoned entities (tracked in IKaiaBrand) count toward the limit.
+     */
+    public static void summonKaiaEntities(net.minecraft.server.level.ServerPlayer player, int limit) {
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        var cap = player.getCapability(com.omnipotent.common.capability.ModCapabilities.KAIA_BRAND).orElse(null);
+        if (cap == null) return;
+
+        var summoned = cap.getSummonedUUIDs();
+        int existing = summoned.size();
+
+        // If already at limit, kill all and return (toggle off)
+        if (existing >= limit) {
+            killKaiaEntities(serverLevel, summoned);
+            summoned.clear();
+            return;
+        }
+
+        for (int c = 0; c < limit - existing; c++) {
+            var entity = com.omnipotent.Omnipotent.KAIA_ENTITY.get().create(serverLevel);
+            if (entity == null) continue;
+            entity.setOwnerId(player.getUUID());
+            double offsetX = player.getX() + 0.1 * (c + 1);
+            double offsetZ = player.getZ() + 0.1 * (c + 1);
+            entity.moveTo(offsetX, player.getY() + 0.5, offsetZ);
+            serverLevel.addFreshEntity(entity);
+            cap.addSummonedUUID(entity.getStringUUID());
+        }
+    }
+
+    private static void killKaiaEntities(net.minecraft.server.level.ServerLevel level,
+                                          java.util.List<String> uuids) {
+        for (String uuid : uuids) {
+            try {
+                java.util.UUID id = java.util.UUID.fromString(uuid);
+                var entity = level.getEntity(id);
+                if (entity != null) entity.discard();
+            } catch (IllegalArgumentException ignored) {}
+        }
+    }
+
+    /**
+     * Direct summoned KaiaEntities to attack a target entity.
+     * type2=false: existing entities attack the target.
+     * type2=true:  summon 80 overhead entities all attack with limited live.
+     */
+    public static void kaiaAttackShow(net.minecraft.server.level.ServerPlayer player,
+                                       int targetEntityId, boolean type2) {
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        var cap = player.getCapability(com.omnipotent.common.capability.ModCapabilities.KAIA_BRAND).orElse(null);
+        if (cap == null) return;
+
+        net.minecraft.world.entity.LivingEntity target = null;
+        if (targetEntityId != -1) {
+            var e = serverLevel.getEntity(targetEntityId);
+            if (e instanceof net.minecraft.world.entity.LivingEntity le) target = le;
+        }
+        // If no explicit target, find nearest non-player living entity in look direction
+        if (target == null) {
+            var look = player.getLookAngle().normalize();
+            var candidates = serverLevel.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class,
+                    player.getBoundingBox().inflate(50),
+                    e -> e != player);
+            double bestDot = 0.5;
+            for (var c : candidates) {
+                var dir = c.position().subtract(player.position()).normalize();
+                double dot = dir.dot(look);
+                if (dot > bestDot) { bestDot = dot; target = c; }
+            }
+        }
+        if (target == null) return;
+
+        if (type2) {
+            // Summon massive overhead cloud (80 entities, limited live)
+            for (int c = 0; c < 80; c++) {
+                var entity = com.omnipotent.Omnipotent.KAIA_ENTITY.get().create(serverLevel);
+                if (entity == null) continue;
+                entity.setOwnerId(player.getUUID());
+                double angle = (2 * Math.PI / 25) * (c % 25);
+                double radius = ((c / 25) + 1) * 0.5;
+                entity.moveTo(player.getX() + radius * Math.cos(angle),
+                              player.getY() + 13,
+                              player.getZ() + radius * Math.sin(angle));
+                entity.setAttackMode(true);
+                entity.setAttackTargetId(target.getId());
+                entity.setLimitedLive(true);
+                serverLevel.addFreshEntity(entity);
+                cap.addSummonedUUID(entity.getStringUUID());
+            }
+        } else {
+            // Direct existing summoned entities to attack
+            for (String uuid : cap.getSummonedUUIDs()) {
+                try {
+                    var e = serverLevel.getEntity(java.util.UUID.fromString(uuid));
+                    if (e instanceof com.omnipotent.common.entity.KaiaEntity ke) {
+                        ke.setAttackMode(true);
+                        ke.setAttackTargetId(target.getId());
+                    }
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
+    }
+
     /**
      * Cone-shaped area kill along the player's look direction.
      * Triggered by left-click-empty (swing in air) when rangeAttack > 5.

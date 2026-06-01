@@ -1,5 +1,6 @@
 package com.omnipotent.common.network.packets;
 
+import com.omnipotent.acessor.IEntityPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
@@ -46,8 +47,10 @@ public final class ChangedValuePacket {
             UUID uuid = UUID.fromString(playerUuid);
             Player target = mc.level.getPlayerByUUID(uuid);
             if (target == null) return;
-            // TODO: set IEntityPlayer.renderSpecialName mixin once mixins are ported
-            // ((IEntityPlayer) target).setRenderSpecialName(hasKaia);
+            if (target instanceof IEntityPlayer iep) {
+                iep.setRenderSpecialName(hasKaia);
+                iep.setHasKaia(hasKaia);
+            }
         } catch (IllegalArgumentException ignored) {}
     }
 }

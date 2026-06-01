@@ -1,6 +1,7 @@
 package com.omnipotent.common.network.packets;
 
 import com.omnipotent.common.item.Kaia;
+import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,18 +13,12 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * C2S — Moves all player inventory items into Kaia's backpack,
- * then bans items that keep reappearing (anti-dupe protection).
+ * C2S — Moves all player inventory items into Kaia's backpack.
  */
 public record MoveAndBanItemsPacket() {
 
-    public static MoveAndBanItemsPacket decode(FriendlyByteBuf buf) {
-        return new MoveAndBanItemsPacket();
-    }
-
-    public void encode(FriendlyByteBuf buf) {
-        // no payload
-    }
+    public static MoveAndBanItemsPacket decode(FriendlyByteBuf buf) { return new MoveAndBanItemsPacket(); }
+    public void encode(FriendlyByteBuf buf) {}
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
@@ -36,22 +31,20 @@ public record MoveAndBanItemsPacket() {
             KaiaWrapper wrapper = new KaiaWrapper(mainHand);
             var inventory = player.getInventory();
 
-            // Collect all non-Kaia items
+            // Collect all non-Kaia items from inventory and offhand
             List<ItemStack> drops = inventory.items.stream()
-                    .filter(s -> !s.isEmpty() && !wrapper.isSameItem(s))
+                    .filter(s -> !s.isEmpty() && !(s.getItem() instanceof Kaia))
                     .map(ItemStack::copy)
                     .collect(Collectors.toList());
-            drops.addAll(inventory.offhand.stream()
+            inventory.offhand.stream()
                     .filter(s -> !s.isEmpty())
                     .map(ItemStack::copy)
-                    .toList());
+                    .forEach(drops::add);
 
-            // Add to Kaia backpack (TODO: InventoryKaia port)
-            // For now, give back to player as the backpack system isn't ported yet
-            for (ItemStack drop : drops) {
-                if (!player.getInventory().add(drop))
-                    player.drop(drop, false);
-            }
+            if (drops.isEmpty()) return;
+
+            KaiaUtil.compactDrops(drops);
+            wrapper.addItemsToBackpack(drops, player.containerMenu);
         });
         ctx.get().setPacketHandled(true);
     }

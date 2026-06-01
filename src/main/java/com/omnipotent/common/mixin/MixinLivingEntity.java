@@ -8,6 +8,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,6 +18,8 @@ import javax.annotation.Nullable;
 
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntity implements IEntityLivingBase {
+
+    @Shadow public int invulnerableTime;
 
     @Unique
     private boolean captureDropsAbsolute;
@@ -36,25 +39,36 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
     // --- IEntityLivingBase ---
 
     @Override
-    public boolean isCaptureDropsAbsolute() {
-        return captureDropsAbsolute;
-    }
+    public boolean isCaptureDropsAbsolute() { return captureDropsAbsolute; }
 
     @Override
-    public void setCaptureDropsAbsolute(boolean capture) {
-        this.captureDropsAbsolute = capture;
-    }
+    public void setCaptureDropsAbsolute(boolean capture) { this.captureDropsAbsolute = capture; }
 
     @Override
     public boolean absoluteAttackEntityFrom(DamageSource source, float amount) {
-        // TODO: port full absolute-damage system when capability system is ready
-        return ((LivingEntity)(Object)this).hurt(source, amount);
+        LivingEntity self = (LivingEntity)(Object)this;
+        // Bypass invincibility frames so damage always lands
+        int saved = this.invulnerableTime;
+        this.invulnerableTime = 0;
+        boolean result = self.hurt(source, amount);
+        // If still alive after maximum damage, force health to zero and kill
+        if (!result && !self.isDeadOrDying()) {
+            self.setHealth(0);
+            self.kill();
+            result = true;
+        }
+        if (!result) this.invulnerableTime = saved;
+        return result;
     }
 
     @Override
     public void onAbsoluteDeath(DamageSource cause) {
-        // TODO: port absolute-death logic when capability system is ready
-        ((LivingEntity)(Object)this).die(cause);
+        LivingEntity self = (LivingEntity)(Object)this;
+        // Force the entity to die regardless of current state
+        this.invulnerableTime = 0;
+        self.setHealth(0);
+        self.kill();
+        self.die(cause);
     }
 
     @Override

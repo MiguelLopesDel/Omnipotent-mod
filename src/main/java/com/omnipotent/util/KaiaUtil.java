@@ -142,8 +142,29 @@ public final class KaiaUtil {
     public static boolean killChoice(Entity target, Player owner, KaiaWrapper kaia) {
         if (!checkIfKaiaCanKill(target, owner, kaia, false)) return false;
 
+        // banEntityToSealedDimension: teleport to sealed dimension instead of killing
+        if (kaia.getBoolean(NbtBooleanValues.banEntityToSealedDimension)
+                && !(target instanceof Player)
+                && owner.getServer() != null) {
+            var sealedLevel = owner.getServer().getLevel(com.omnipotent.Omnipotent.SEALED_LEVEL);
+            if (sealedLevel != null && target.level() != sealedLevel) {
+                target.changeDimension(sealedLevel);
+                return true;
+            }
+        }
+
         if (target instanceof LivingEntity living) {
             if (living.isDeadOrDying()) return false;
+
+            // banEntitiesAttacked: add entity type to world's anti-spawn list
+            if (kaia.getBoolean(NbtBooleanValues.banEntitiesAttacked)) {
+                var entityKey = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+                if (entityKey != null) {
+                    owner.level().getCapability(
+                            com.omnipotent.common.capability.ModCapabilities.ANTI_SPAWN)
+                            .ifPresent(cap -> cap.denySpawn(entityKey.toString()));
+                }
+            }
 
             // maximumObliteration: zero out max health so entity can't be revived
             if (kaia.getBoolean(NbtBooleanValues.maximumObliteration)) {
@@ -159,18 +180,15 @@ public final class KaiaUtil {
 
             living.kill();
 
-            // summonLightBoltsInKill: spawn lightning bolts around the kill
-            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
+            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill))
                 spawnKillLightning(owner);
-            }
 
             return true;
 
         } else if (kaia.getBoolean(NbtBooleanValues.killAllEntities)) {
             ((IEntity) target).setAbsoluteDead();
-            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
+            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill))
                 spawnKillLightning(owner);
-            }
             return true;
         }
         return false;

@@ -5,6 +5,7 @@ import com.omnipotent.common.capability.IBlockMode;
 import com.omnipotent.common.capability.ModCapabilities;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
+import com.omnipotent.constant.NbtNumberValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.ChatFormatting;
@@ -55,7 +56,9 @@ public class EntityEvent {
     public void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
 
-        boolean hasKaia = KaiaUtil.hasInInventoryKaia(player);
+        // Single inventory scan — reused for both hasKaia check and reach fallback.
+        Optional<KaiaWrapper> inventoryKaia = KaiaUtil.findKaiaInInventory(player);
+        boolean hasKaia = inventoryKaia.isPresent();
 
         if (hasKaia && player instanceof ServerPlayer sp) {
             // blockCreativeMode: if flag set and player is in Creative → force Survival
@@ -91,6 +94,17 @@ public class EntityEvent {
                 abilities.flying = player.getAbilities().flying;
                 player.onUpdateAbilities();
             }
+
+            // Apply reach distance from the highest-priority Kaia:
+            //   main hand > off hand > first found in inventory
+            // Re-applied every tick so world-reload / drop-pickup never leave a stale value.
+            Optional<KaiaWrapper> reachKaia = KaiaUtil.findKaiaInMainHand(player);
+            if (reachKaia.isEmpty())
+                reachKaia = KaiaWrapper.wrapIfKaia(player.getOffhandItem());
+            if (reachKaia.isEmpty())
+                reachKaia = inventoryKaia;
+            reachKaia.ifPresent(k -> Kaia.applyReachModifier(
+                    player, k.getInteger(NbtNumberValues.blockReachDistance)));
         }
 
         if (!hasKaia) {
@@ -104,7 +118,8 @@ public class EntityEvent {
                 abilities.flying = false;
                 player.onUpdateAbilities();
             }
-            com.omnipotent.common.item.Kaia.removeReachModifier(player);
+            // Reset reach to vanilla default when no Kaia in inventory
+            Kaia.removeReachModifier(player);
         }
     }
 

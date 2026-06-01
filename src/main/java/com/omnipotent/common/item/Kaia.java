@@ -81,7 +81,6 @@ public class Kaia extends PickaxeItem {
         moveAllItemsToPlayer(wrapper, player);
         managerPotion(wrapper, player);
         customNameManager(wrapper, player);
-        reachManager(wrapper, player);
         KaiaUtil.killInAreaConstantly(player, wrapper);
     }
 
@@ -327,10 +326,6 @@ public class Kaia extends PickaxeItem {
     // Stable UUID for the Kaia reach attribute modifier — must not change between sessions
     private static final java.util.UUID KAIA_REACH_UUID =
             java.util.UUID.fromString("5c1f58b5-68ef-4c13-86bc-8e10c9e2a5b1");
-
-    private static void reachManager(KaiaWrapper wrapper, Player player) {
-        applyReachModifier(player, wrapper.getInteger(NbtNumberValues.blockReachDistance));
-    }
 
     /** Apply the Kaia's custom reach distance as attribute modifiers on both block and entity reach. */
     public static void applyReachModifier(Player player, int targetReach) {

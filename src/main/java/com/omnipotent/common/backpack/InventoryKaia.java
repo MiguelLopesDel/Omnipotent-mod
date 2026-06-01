@@ -17,11 +17,15 @@ import static com.omnipotent.constant.NbtNumberValues.maxCountSlot;
 
 /**
  * Multi-page backpack inventory stored in the Kaia ItemStack NBT.
- * Ported from 1.12.2 — implements {@link Container} for 1.20.1 compatibility.
  *
- * Structure in NBT:
- *   Pages { CurPage: 0, PageList: [ { Items: [...] }, ... ] }
- * Each page has 81 slots. Max 100 pages.
+ * SERVER side (serverSide=true):
+ *   Items live in pages[] and are persisted to NBT on every change.
+ *
+ * CLIENT side (serverSide=false):
+ *   Items live in a flat displaySlots[] buffer. No writes to pages[] and
+ *   no NBT saves ever occur. This prevents the cross-page contamination
+ *   that happens when the server sends page-Y slot packets before the
+ *   DataSlot page-index sync arrives.
  */
 public class InventoryKaia implements Container {
 
@@ -30,16 +34,24 @@ public class InventoryKaia implements Container {
     private static final int MAX_PAGES = 100;
 
     private final ItemStack kaiaStack;
+    private final boolean serverSide;
+
+    // Server: multi-page NBT-backed storage
     private final List<NonNullList<ItemStack>> pages;
     private int currentPage;
 
-    /** When true, setChanged() won't trigger saveToNBT (used during batch slot updates). */
+    // Client: flat display buffer — never touches pages[], never saves NBT
+    private final NonNullList<ItemStack> displaySlots;
+
+    /** When true, setChanged() won't trigger saveToNBT (used during batch slot refreshes). */
     public boolean suppressSave;
 
-    public InventoryKaia(ItemStack stack) {
+    public InventoryKaia(ItemStack stack, boolean serverSide) {
         this.kaiaStack = stack;
+        this.serverSide = serverSide;
         this.pages = Lists.newArrayList();
         this.currentPage = 0;
+        this.displaySlots = NonNullList.withSize(SLOTS_PER_PAGE, ItemStack.EMPTY);
     }
 
     // ====================================================================
@@ -68,7 +80,7 @@ public class InventoryKaia implements Container {
     }
 
     // ====================================================================
-    // NBT LOAD / SAVE
+    // NBT LOAD / SAVE  (server side only)
     // ====================================================================
 
     public void loadFromNBT() {
@@ -82,7 +94,7 @@ public class InventoryKaia implements Container {
 
         ListTag pageList = pagesTag.getList("PageList", Tag.TAG_COMPOUND);
         if (pageList.isEmpty()) {
-            pageList.add(new CompoundTag()); // at least one page
+            pageList.add(new CompoundTag());
             pagesTag.put("PageList", pageList);
         }
         for (int i = 0; i < pageList.size(); i++) {
@@ -92,8 +104,18 @@ public class InventoryKaia implements Container {
             pages.add(stacks);
         }
 
+        // On client, pre-populate displaySlots with the current page from NBT
+        // so the initial render shows the correct items before the server packet arrives
+        if (!serverSide) {
+            NonNullList<ItemStack> initialPage = getPage(currentPage);
+            for (int i = 0; i < SLOTS_PER_PAGE; i++)
+                displaySlots.set(i, initialPage.get(i).copy());
+        }
+
         int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
-        LOGGER.info("[InventoryKaia] loadFromNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
+        LOGGER.info("[InventoryKaia] loadFromNBT — side={} curPage={} pages={} totalItems={}",
+                serverSide ? "SERVER" : "CLIENT", currentPage, pages.size(), totalItems);
+        logPageContents("loadFromNBT", currentPage);
     }
 
     private void loadPageItems(CompoundTag pageTag, NonNullList<ItemStack> list) {
@@ -103,7 +125,6 @@ public class InventoryKaia implements Container {
             int slotIndex = slot.getByte("Slot") & 255;
             if (slotIndex >= 0 && slotIndex < list.size()) {
                 ItemStack stack = ItemStack.of(slot);
-                // Restore correct count from int (matching 1.12.2 save format)
                 if (slot.contains("Count", Tag.TAG_INT))
                     stack.setCount(slot.getInt("Count"));
                 list.set(slotIndex, stack);
@@ -126,6 +147,7 @@ public class InventoryKaia implements Container {
 
         int totalItems = pages.stream().mapToInt(p -> (int) p.stream().filter(s -> !s.isEmpty()).count()).sum();
         LOGGER.info("[InventoryKaia] saveToNBT — curPage={} pages={} totalItems={}", currentPage, pages.size(), totalItems);
+        logPageContents("saveToNBT", currentPage);
     }
 
     private void savePageItems(CompoundTag pageTag, NonNullList<ItemStack> list) {
@@ -153,19 +175,33 @@ public class InventoryKaia implements Container {
     @Override public int getContainerSize() { return SLOTS_PER_PAGE; }
 
     @Override public boolean isEmpty() {
+        if (!serverSide) {
+            for (ItemStack s : displaySlots)
+                if (!s.isEmpty()) return false;
+            return true;
+        }
         for (NonNullList<ItemStack> page : pages)
             for (ItemStack s : page)
                 if (!s.isEmpty()) return false;
         return true;
     }
 
-    @Override public ItemStack getItem(int index) {
-        return (index >= 0 && index < SLOTS_PER_PAGE)
-                ? getPage(currentPage).get(index)
-                : ItemStack.EMPTY;
+    @Override
+    public ItemStack getItem(int index) {
+        if (index < 0 || index >= SLOTS_PER_PAGE) return ItemStack.EMPTY;
+        if (!serverSide) return displaySlots.get(index);
+        return getPage(currentPage).get(index);
     }
 
-    @Override public ItemStack removeItem(int index, int count) {
+    @Override
+    public ItemStack removeItem(int index, int count) {
+        if (!serverSide) {
+            ItemStack stack = displaySlots.get(index);
+            if (stack.isEmpty()) return ItemStack.EMPTY;
+            ItemStack result = stack.split(count);
+            if (stack.isEmpty()) displaySlots.set(index, ItemStack.EMPTY);
+            return result;
+        }
         NonNullList<ItemStack> page = getPage(currentPage);
         ItemStack stack = page.get(index);
         if (stack.isEmpty()) return ItemStack.EMPTY;
@@ -175,7 +211,14 @@ public class InventoryKaia implements Container {
         return result;
     }
 
-    @Override public ItemStack removeItemNoUpdate(int index) {
+    @Override
+    public ItemStack removeItemNoUpdate(int index) {
+        if (!serverSide) {
+            ItemStack stack = displaySlots.get(index);
+            if (stack.isEmpty()) return ItemStack.EMPTY;
+            displaySlots.set(index, ItemStack.EMPTY);
+            return stack;
+        }
         NonNullList<ItemStack> page = getPage(currentPage);
         ItemStack stack = page.get(index);
         if (stack.isEmpty()) return ItemStack.EMPTY;
@@ -184,7 +227,18 @@ public class InventoryKaia implements Container {
         return stack;
     }
 
-    @Override public void setItem(int index, ItemStack stack) {
+    @Override
+    public void setItem(int index, ItemStack stack) {
+        if (!serverSide) {
+            // Client: update display buffer only — no page writes, no NBT saves
+            if (index >= 0 && index < SLOTS_PER_PAGE) {
+                displaySlots.set(index, stack);
+                int limit = getMaxStackSize();
+                if (!stack.isEmpty() && stack.getCount() > limit)
+                    stack.setCount(limit);
+            }
+            return;
+        }
         getPage(currentPage).set(index, stack);
         int limit = getMaxStackSize();
         if (!stack.isEmpty() && stack.getCount() > limit)
@@ -192,43 +246,58 @@ public class InventoryKaia implements Container {
         setChanged();
     }
 
-    @Override public int getMaxStackSize() {
+    @Override
+    public int getMaxStackSize() {
         CompoundTag tag = kaiaStack.getTag();
         if (tag != null && tag.contains(maxCountSlot.getValue()))
             return tag.getInt(maxCountSlot.getValue());
         return 200_000_000;
     }
 
-    @Override public void setChanged() {
-        if (!suppressSave) saveToNBT();
+    @Override
+    public void setChanged() {
+        if (serverSide && !suppressSave) saveToNBT();
     }
 
-    @Override public boolean stillValid(Player player) {
-        return !kaiaStack.isEmpty();
-    }
+    @Override public boolean stillValid(Player player) { return !kaiaStack.isEmpty(); }
 
-    @Override public boolean canPlaceItem(int index, ItemStack stack) {
-        return true;
-    }
+    @Override public boolean canPlaceItem(int index, ItemStack stack) { return true; }
 
-    @Override public void clearContent() {
-        for (NonNullList<ItemStack> page : pages)
-            page.clear();
+    @Override
+    public void clearContent() {
+        if (!serverSide) {
+            for (int i = 0; i < SLOTS_PER_PAGE; i++)
+                displaySlots.set(i, ItemStack.EMPTY);
+            return;
+        }
+        for (NonNullList<ItemStack> page : pages) page.clear();
         pages.clear();
         setChanged();
     }
 
     // ====================================================================
-    // Bulk operations
+    // Bulk operations (server side)
     // ====================================================================
 
-    /**
-     * Add a list of items into the backpack, respecting existing stacks.
-     */
+    private void logPageContents(String ctx, int pageIdx) {
+        NonNullList<ItemStack> page = serverSide ? getPage(pageIdx) : displaySlots;
+        StringBuilder sb = new StringBuilder();
+        for (ItemStack s : page) {
+            if (!s.isEmpty()) {
+                if (sb.length() > 0) sb.append(", ");
+                // Use item registry path as name (e.g. "minecraft:diamond x64")
+                String name = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()) != null
+                        ? net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()).getPath()
+                        : s.getItem().toString();
+                sb.append(name).append(" x").append(s.getCount());
+            }
+        }
+        LOGGER.info("  [{}] page{} items: [{}]", ctx, pageIdx, sb.length() > 0 ? sb : "empty");
+    }
+
     public void addItems(List<ItemStack> items) {
         for (ItemStack incoming : items) {
             if (incoming.isEmpty()) continue;
-            // Try to merge into existing stacks first
             for (int p = 0; p < pages.size(); p++) {
                 NonNullList<ItemStack> page = pages.get(p);
                 for (int s = 0; s < page.size(); s++) {
@@ -245,7 +314,6 @@ public class InventoryKaia implements Container {
                 }
                 if (incoming.isEmpty()) break;
             }
-            // Put remainder in empty slot
             if (!incoming.isEmpty()) {
                 for (int p = 0; p <= currentPage + 1 && p < MAX_PAGES; p++) {
                     NonNullList<ItemStack> page = getPage(p);

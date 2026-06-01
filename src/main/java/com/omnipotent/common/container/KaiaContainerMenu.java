@@ -47,7 +47,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      * so the client always starts from the authoritative server state.
      */
     public KaiaContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
-        this(containerId, playerInv, applyServerNbt(findKaia(playerInv), extraData));
+        this(containerId, playerInv, applyServerNbt(findKaia(playerInv), extraData), false);
         LOGGER.info("[KaiaContainer] CLIENT constructor — containerId={} page={}",
                 containerId, kaiaInventory.getCurrentPageIndex());
     }
@@ -68,14 +68,17 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     }
 
     public KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack) {
+        this(containerId, playerInv, stack, true);
+        LOGGER.info("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
+                containerId, kaiaInventory.getCurrentPageIndex(), kaiaInventory.getLoadedPageCount());
+    }
+
+    private KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack, boolean serverSide) {
         super(ModMenuTypes.KAIA_CONTAINER.get(), containerId);
         this.kaiaStack = stack;
         this.player = playerInv.player;
-        this.kaiaInventory = new InventoryKaia(stack);
+        this.kaiaInventory = new InventoryKaia(stack, serverSide);
         this.kaiaInventory.loadFromNBT();
-
-        LOGGER.info("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
-                containerId, kaiaInventory.getCurrentPageIndex(), kaiaInventory.getLoadedPageCount());
 
         this.addDataSlot(new DataSlot() {
             @Override public int get() { return kaiaInventory.getCurrentPageIndex(); }

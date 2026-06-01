@@ -13,10 +13,12 @@
     "MixinItemEntity",
     "MixinKillCommand",
     "MixinLivingEntity",
-    "MixinPlayer"
+    "MixinPlayer",
+    "MixinSlot"
   ],
   "client": [
     "MixinCreativeModeInventoryScreen",
+    "MixinGameRenderer",
     "MixinGuiOverlay"
   ],
   "server": [

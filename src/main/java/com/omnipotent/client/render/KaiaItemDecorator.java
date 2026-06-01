@@ -26,12 +26,17 @@ public class KaiaItemDecorator implements IItemDecorator {
         if (stack.getTag() == null) return false;
         if (!stack.getTag().getBoolean(NbtBooleanValues.rgbEnchantmentGlitch.getValue())) return false;
 
-        // Render the vanilla glint sprite with a rainbow colour tint
-        float hue = (System.currentTimeMillis() % 3000) / 3000f;
-        int[] rgb = hsvToRgb(hue, 1f, 1f);
+        // Render the glint sprite with horizontal scrolling UV + rainbow tint
+        // (matches 1.12.2: GlStateManager.translate(time-based offset, 0, 0))
+        long time = System.currentTimeMillis();
+        float hue  = (time % 3000) / 3000f;
+        int[] rgb  = hsvToRgb(hue, 1f, 1f);
+        // Scroll UV across the 64x64 glint texture; wrap every 3 seconds
+        float uOff = (time % 3000L) / 3000.0f * 48.0f; // 48 = 64-16 (scroll range)
+
         RenderSystem.setShaderColor(rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f, 0.5f);
         RenderSystem.enableBlend();
-        gfx.blit(ItemRenderer.ENCHANTED_GLINT_ITEM, x, y, 16, 16, 0.0f, 0.0f, 16, 16, 64, 64);
+        gfx.blit(ItemRenderer.ENCHANTED_GLINT_ITEM, x, y, 16, 16, uOff, 0.0f, 16, 16, 64, 64);
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
 

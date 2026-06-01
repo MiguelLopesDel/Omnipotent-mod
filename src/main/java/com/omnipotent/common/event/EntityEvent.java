@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -62,6 +63,23 @@ public class EntityEvent {
                 player.onUpdateAbilities();
             }
         }
+    }
+
+    /**
+     * rescueBeforeDeath: if the dying player holds a Kaia with this flag, cancel death
+     * and restore full health. Catches burst-damage cases the tick health-floor misses.
+     * Matches the 1.12.2 MixinEntityPlayerMp.onDeath rescue path.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onLivingDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(player);
+        if (opt.isEmpty()) return;
+        KaiaWrapper kaia = opt.get();
+        if (!kaia.getBoolean(NbtBooleanValues.rescueBeforeDeath)) return;
+
+        player.setHealth(player.getMaxHealth());
+        event.setCanceled(true);
     }
 
     /**

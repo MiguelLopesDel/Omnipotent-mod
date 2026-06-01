@@ -19,6 +19,7 @@ group = mod_group_id
 
 repositories {
     mavenLocal()
+    maven { url 'https://maven.blamejared.com' } // Botania
 }
 
 base {
@@ -146,6 +147,9 @@ dependencies {
     // modCompileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
     // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
     // modLocalRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+
+    // Botania — optional integration (mana charging). API-only at compile time; not a hard dependency.
+    modCompileOnly "vazkii.botania:Botania:1.20.1-453-FORGE:api"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

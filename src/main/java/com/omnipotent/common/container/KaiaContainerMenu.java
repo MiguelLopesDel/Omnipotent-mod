@@ -48,7 +48,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      */
     public KaiaContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
         this(containerId, playerInv, applyServerNbt(findKaia(playerInv), extraData));
-        LOGGER.debug("[KaiaContainer] CLIENT constructor — containerId={} page={}",
+        LOGGER.info("[KaiaContainer] CLIENT constructor — containerId={} page={}",
                 containerId, kaiaInventory.getCurrentPageIndex());
     }
 
@@ -58,7 +58,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             CompoundTag serverTag = buf.readNbt();
             if (serverTag != null && !stack.isEmpty()) {
                 stack.setTag(serverTag);
-                LOGGER.debug("[KaiaContainer] Applied server NBT to client stack (CurPage={})",
+                LOGGER.info("[KaiaContainer] Applied server NBT to client stack (CurPage={})",
                         serverTag.contains("Pages") ? serverTag.getCompound("Pages").getInt("CurPage") : "?");
             }
         } catch (Exception e) {
@@ -74,13 +74,13 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         this.kaiaInventory = new InventoryKaia(stack);
         this.kaiaInventory.loadFromNBT();
 
-        LOGGER.debug("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
+        LOGGER.info("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
                 containerId, kaiaInventory.getCurrentPageIndex(), kaiaInventory.getLoadedPageCount());
 
         this.addDataSlot(new DataSlot() {
             @Override public int get() { return kaiaInventory.getCurrentPageIndex(); }
             @Override public void set(int value) {
-                LOGGER.debug("[KaiaContainer] DataSlot page sync: {} -> {}", kaiaInventory.getCurrentPageIndex(), value);
+                LOGGER.info("[KaiaContainer] DataSlot page sync: {} -> {}", kaiaInventory.getCurrentPageIndex(), value);
                 kaiaInventory.setCurrentPage(value);
             }
         });
@@ -128,7 +128,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      */
     @Override
     public void initializeContents(int containerId, List<ItemStack> items, ItemStack carried) {
-        LOGGER.debug("[KaiaContainer] initializeContents — containerId={} slots={} clientPage={}",
+        LOGGER.info("[KaiaContainer] initializeContents — containerId={} slots={} clientPage={}",
                 containerId, items.size(), kaiaInventory.getCurrentPageIndex());
         kaiaInventory.suppressSave = true;
         super.initializeContents(containerId, items, carried);
@@ -144,7 +144,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             kaiaInventory.setCurrentPage(oldPage + 1);
 
         int newPage = kaiaInventory.getCurrentPageIndex();
-        LOGGER.debug("[KaiaContainer] clickMenuButton dir={} page {} -> {}", dir, oldPage, newPage);
+        LOGGER.info("[KaiaContainer] clickMenuButton dir={} page {} -> {}", dir, oldPage, newPage);
 
         // Batch-update all backpack slot items from the new page.
         // Slot.getItem() returns the stored item (not container.getItem()),
@@ -314,7 +314,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        LOGGER.debug("[KaiaContainer] removed — page={}", kaiaInventory.getCurrentPageIndex());
+        LOGGER.info("[KaiaContainer] removed — page={}", kaiaInventory.getCurrentPageIndex());
         kaiaInventory.saveToNBT();
         clearContainer(player, craftMatrix);
     }

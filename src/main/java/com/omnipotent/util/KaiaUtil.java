@@ -108,6 +108,11 @@ public final class KaiaUtil {
         if (target instanceof Player && hasInInventoryKaia(target)) return false;
         // Never kill self
         if (target == owner) return false;
+        // attackYourWolf=false → skip the owner's own wolves
+        if (!kaia.getBoolean(NbtBooleanValues.attackYourWolf)
+                && target instanceof net.minecraft.world.entity.animal.Wolf wolf
+                && wolf.isTame() && owner.getUUID().equals(wolf.getOwnerUUID()))
+            return false;
         // Protected player check
         if (target instanceof Player && kaia.playerIsProtected(target.getStringUUID())) {
             if (directAttack) return !kaia.getBoolean(NbtBooleanValues.playerDontKillInDirectAttack);
@@ -130,21 +135,94 @@ public final class KaiaUtil {
     }
 
     /**
-     * Kills a single entity. Uses the mixin absolute-dead path for non-living entities when killAllEntities is on.
+     * Kills a single entity, applying all Kaia kill effects.
+     * Handles: summonLightBoltsInKill, ignoreKeepInventory, playersCantRespawn, maximumObliteration.
+     * Drop capture (autoBackPackEntities) is handled via LivingDropsEvent.
      */
     public static boolean killChoice(Entity target, Player owner, KaiaWrapper kaia) {
         if (!checkIfKaiaCanKill(target, owner, kaia, false)) return false;
 
         if (target instanceof LivingEntity living) {
-            if (!living.isDeadOrDying()) {
-                living.kill();
+            if (living.isDeadOrDying()) return false;
+
+            // maximumObliteration: zero out max health so entity can't be revived
+            if (kaia.getBoolean(NbtBooleanValues.maximumObliteration)) {
+                living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
+                        .setBaseValue(0);
+            }
+
+            // ignoreKeepInventory + playersCantRespawn (player-specific)
+            if (living instanceof net.minecraft.server.level.ServerPlayer targetPlayer) {
+                killServerPlayer(targetPlayer, owner, kaia);
                 return true;
             }
+
+            living.kill();
+
+            // summonLightBoltsInKill: spawn lightning bolts around the kill
+            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
+                spawnKillLightning(owner);
+            }
+
+            return true;
+
         } else if (kaia.getBoolean(NbtBooleanValues.killAllEntities)) {
             ((IEntity) target).setAbsoluteDead();
+            if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
+                spawnKillLightning(owner);
+            }
             return true;
         }
         return false;
+    }
+
+    /** Kill a server player respecting ignoreKeepInventory and playersCantRespawn. */
+    private static void killServerPlayer(net.minecraft.server.level.ServerPlayer target,
+                                          Player owner, KaiaWrapper kaia) {
+        boolean restoredKeep = false;
+        var rules = target.level().getGameRules();
+        var keepRule = net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY;
+
+        if (kaia.getBoolean(NbtBooleanValues.ignoreKeepInventory)
+                && rules.getBoolean(keepRule)) {
+            rules.getRule(keepRule).set(false, null);
+            restoredKeep = true;
+        }
+
+        target.kill();
+
+        if (restoredKeep) {
+            rules.getRule(keepRule).set(true, null);
+        }
+
+        if (kaia.getBoolean(NbtBooleanValues.playersCantRespawn)) {
+            // Track UUID in the Kaia's NBT "cantRespawn" list
+            kaia.addInList("cantRespawn", target.getStringUUID());
+        }
+
+        if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
+            spawnKillLightning(owner);
+        }
+    }
+
+    /** Spawn several lightning bolts scattered around the look direction — original 1.12.2 feel. */
+    private static void spawnKillLightning(Player player) {
+        var level = player.level();
+        if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
+        var look = player.getLookAngle().normalize();
+        var rand = player.level().random;
+        for (int i = 0; i < 8; i++) {
+            if (i % 4 != 0) continue;
+            double dx = player.getX() + look.x * rand.nextInt(100) - 20;
+            double dy = player.getY() + look.y * rand.nextInt(7);
+            double dz = player.getZ() + look.z * rand.nextInt(100) - 20;
+            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT
+                    .create(serverLevel);
+            if (bolt != null) {
+                bolt.moveTo(dx, dy, dz);
+                serverLevel.addFreshEntity(bolt);
+            }
+        }
     }
 
     /**

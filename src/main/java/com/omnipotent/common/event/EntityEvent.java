@@ -1,11 +1,22 @@
 package com.omnipotent.common.event;
 
 import com.omnipotent.acessor.IEntityPlayer;
+import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class EntityEvent {
 
@@ -34,7 +45,7 @@ public class EntityEvent {
             var abilities = player.getAbilities();
             if (!abilities.mayfly) {
                 abilities.mayfly = true;
-                abilities.flying = player.getAbilities().flying; // preserve state
+                abilities.flying = player.getAbilities().flying;
                 player.onUpdateAbilities();
             }
         }
@@ -44,12 +55,59 @@ public class EntityEvent {
                 iep.setHasKaia(false);
                 iep.setRenderSpecialName(false);
             }
-            // Remove flight if player never had it naturally
             var abilities = player.getAbilities();
             if (abilities.mayfly && !player.isCreative() && !player.isSpectator()) {
                 abilities.mayfly = false;
                 abilities.flying = false;
                 player.onUpdateAbilities();
+            }
+        }
+    }
+
+    /**
+     * autoBackPackEntities: when a nearby Kaia holder has this flag set, intercept
+     * entity drops and route them to the Kaia backpack instead of spawning on the ground.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onLivingDrops(LivingDropsEvent event) {
+        if (event.getSource().getEntity() instanceof Player killer) {
+            Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(killer);
+            if (opt.isEmpty()) return;
+            KaiaWrapper kaia = opt.get();
+            if (!kaia.getBoolean(NbtBooleanValues.autoBackPackEntities)) return;
+
+            // Collect all drops, cancel the event so they don't spawn as ItemEntities
+            List<ItemStack> drops = event.getDrops().stream()
+                    .map(ItemEntity::getItem)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toList());
+
+            if (!drops.isEmpty()) {
+                kaia.addItemsToBackpack(drops, killer.containerMenu);
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    /**
+     * playersCantRespawn: block respawn for players whose UUID is in the Kaia's cantRespawn list.
+     * The server simply kills them again on respawn if they're on the list.
+     */
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer respawned)) return;
+        // Find any Kaia in the world that has this player banned
+        // In practice: check if the dead player was tracked by a Kaia holder still online
+        var server = respawned.getServer();
+        if (server == null) return;
+        for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+            Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(online);
+            if (opt.isEmpty()) continue;
+            KaiaWrapper kaia = opt.get();
+            if (kaia.listContainsElement("cantRespawn", respawned.getStringUUID())) {
+                // Kill them again immediately
+                respawned.kill();
+                return;
             }
         }
     }

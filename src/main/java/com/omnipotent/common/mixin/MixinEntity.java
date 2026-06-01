@@ -1,8 +1,10 @@
 package com.omnipotent.common.mixin;
 
 import com.omnipotent.acessor.IEntity;
+import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.UtilityHelper;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,6 +12,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.UUID;
 
@@ -43,6 +46,24 @@ public abstract class MixinEntity implements IEntity {
         Entity entity = (Entity)(Object)this;
         if (entity instanceof Player && KaiaUtil.hasInInventoryKaia(entity))
             ci.cancel();
+    }
+
+    /**
+     * interactLiquid=false → Kaia holder walks on liquid surface without being pushed.
+     * Hooks updateInWaterStateAndDoFluidPushing: when the flag is false, skip all
+     * fluid movement logic so the entity treats liquid surface like solid ground.
+     */
+    @Inject(method = "updateInWaterStateAndDoFluidPushing()Z",
+            at = @At("HEAD"), cancellable = true)
+    private void walkOnFluid(CallbackInfoReturnable<Boolean> cir) {
+        Entity entity = (Entity)(Object)this;
+        if (!(entity instanceof Player player)) return;
+        KaiaUtil.findKaiaInInventory(player).ifPresent(kaia -> {
+            if (!kaia.getBoolean(NbtBooleanValues.interactLiquid)) {
+                cir.setReturnValue(false);
+                cir.cancel();
+            }
+        });
     }
 
     @Override

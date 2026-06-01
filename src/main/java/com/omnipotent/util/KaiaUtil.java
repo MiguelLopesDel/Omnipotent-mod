@@ -180,6 +180,18 @@ public final class KaiaUtil {
 
             living.kill();
 
+            // Draconic Evolution: attempt mob soul drop via Reaper enchantment
+            if (com.omnipotent.integration.DragonicIntegration.isLoaded()) {
+                ItemStack soul = com.omnipotent.integration.DragonicIntegration.tryGetSoulDrop(living, owner, kaia);
+                if (soul != null) {
+                    if (kaia.getBoolean(NbtBooleanValues.autoBackPack)) {
+                        kaia.addItemsToBackpack(java.util.List.of(soul), owner.containerMenu);
+                    } else {
+                        owner.drop(soul, false);
+                    }
+                }
+            }
+
             if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill))
                 spawnKillLightning(owner);
 
@@ -239,10 +251,9 @@ public final class KaiaUtil {
             double dx = player.getX() + look.x * rand.nextInt(100) - 20;
             double dy = player.getY() + look.y * rand.nextInt(7);
             double dz = player.getZ() + look.z * rand.nextInt(100) - 20;
-            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(serverLevel);
+            var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
             if (bolt != null) {
                 bolt.moveTo(dx, dy, dz);
-                bolt.setVisualOnly(true); // cosmetic — no fire, no damage, no block ignition
                 serverLevel.addFreshEntity(bolt);
             }
         }

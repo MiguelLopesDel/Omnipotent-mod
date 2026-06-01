@@ -66,6 +66,16 @@ public class Omnipotent {
                             .updateInterval(1)
                             .build("kaia"));
 
+    public static final RegistryObject<EntityType<com.omnipotent.common.entity.CustomLightningBolt>> CUSTOM_LIGHTNING =
+            ENTITY_TYPES.register("custom_lightning",
+                    () -> EntityType.Builder
+                            .<com.omnipotent.common.entity.CustomLightningBolt>of(
+                                    com.omnipotent.common.entity.CustomLightningBolt::new, MobCategory.MISC)
+                            .sized(0f, 0f)
+                            .clientTrackingRange(16)
+                            .updateInterval(Integer.MAX_VALUE)
+                            .build("custom_lightning"));
+
     // === Creative Tab ===
 
     public static final RegistryObject<CreativeModeTab> KAIA_TAB =

@@ -8,7 +8,6 @@ import com.omnipotent.constant.NbtStringValues;
 import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
-import com.omnipotent.util.UtilityHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -274,21 +273,10 @@ public class Kaia extends PickaxeItem {
     // =====================================================================
 
     @Override
-    public Component getName(ItemStack stack) {
-        String base = super.getName(stack).getString();
-        return UtilityHelper.coloringRainbow(base, 50);
-    }
-
-    @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        if (stack.hasTag()) {
-            CompoundTag tag = stack.getTag();
-            if (tag.contains(ownerName))
-                tooltip.add(Component.literal(tag.getString(ownerName))
-                        .withStyle(ChatFormatting.GOLD));
-        }
-        tooltip.add(Component.translatable("kaia.damage").withStyle(ChatFormatting.DARK_PURPLE));
-        tooltip.add(Component.translatable("kaia.speed").withStyle(ChatFormatting.DARK_PURPLE));
+        // Placeholder markers — replaced by KaiaToolTip client event handler
+        tooltip.add(Component.literal("donoverdadeiro"));
+        tooltip.add(Component.literal("dono"));
     }
 
     // =====================================================================

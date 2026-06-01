@@ -30,6 +30,9 @@ public class InventoryKaia implements Container {
     private final List<NonNullList<ItemStack>> pages;
     private int currentPage;
 
+    /** When true, setChanged() won't trigger saveToNBT (used during batch slot updates). */
+    public boolean suppressSave;
+
     public InventoryKaia(ItemStack stack) {
         this.kaiaStack = stack;
         this.pages = Lists.newArrayList();
@@ -91,7 +94,11 @@ public class InventoryKaia implements Container {
             CompoundTag slot = items.getCompound(i);
             int slotIndex = slot.getByte("Slot") & 255;
             if (slotIndex >= 0 && slotIndex < list.size()) {
-                list.set(slotIndex, ItemStack.of(slot));
+                ItemStack stack = ItemStack.of(slot);
+                // Restore correct count from int (matching 1.12.2 save format)
+                if (slot.contains("Count", Tag.TAG_INT))
+                    stack.setCount(slot.getInt("Count"));
+                list.set(slotIndex, stack);
             }
         }
     }
@@ -118,6 +125,9 @@ public class InventoryKaia implements Container {
                 CompoundTag slot = new CompoundTag();
                 slot.putByte("Slot", (byte) i);
                 stack.save(slot);
+                // Fix byte overflow: replace byte Count with int Count (matching 1.12.2)
+                slot.remove("Count");
+                slot.putInt("Count", stack.getCount());
                 items.add(slot);
             }
         }
@@ -179,7 +189,7 @@ public class InventoryKaia implements Container {
     }
 
     @Override public void setChanged() {
-        saveToNBT();
+        if (!suppressSave) saveToNBT();
     }
 
     @Override public boolean stillValid(Player player) {

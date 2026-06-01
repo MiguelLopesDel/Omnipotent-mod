@@ -3,30 +3,37 @@ package com.omnipotent.common.container;
 import com.omnipotent.common.backpack.InventoryKaia;
 import com.omnipotent.common.item.Kaia;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 
 /**
  * Container menu for the Kaia multi-page backpack.
+ * Slot positions match the original 1.12.2 ContainerKaia exactly.
  *
- * Slot layout (matches 256×256 texture):
- *   Backpack 9×9 grid — slots 0-80   (x=8,  y=8)
- *   Player hotbar    — slots 81-89  (x=8,  y=230)
- *   Player inventory — slots 90-116 (x=8,  y=172)
+ * GUI: 240×256 (texture is 256×256, right 16px unused)
  */
 public class KaiaContainerMenu extends AbstractContainerMenu {
 
-    static final int BACKPACK_START = 0;
-    static final int BACKPACK_END = 80;
-    static final int PLAYER_HOTBAR_START = 81;
-    static final int PLAYER_INV_START = 90;
+    static final int CRAFT_RESULT = 0;
+    static final int CRAFT_MATRIX_START = 1;
+    static final int CRAFT_MATRIX_END = 9;
+    static final int BACKPACK_START = 10;
+    static final int BACKPACK_END = 90;
+    static final int PLAYER_INV_START = 91;
+    static final int PLAYER_HOTBAR_START = 118;
 
-    private final ItemStack kaiaStack;
+    final ItemStack kaiaStack;
     final InventoryKaia kaiaInventory;
+    final TransientCraftingContainer craftMatrix;
+    final ResultContainer craftResult;
+    private Player player;
 
-    // IForgeMenuType factory
     public KaiaContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
         this(containerId, playerInv, findKaia(playerInv));
     }
@@ -34,22 +41,39 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack) {
         super(ModMenuTypes.KAIA_CONTAINER.get(), containerId);
         this.kaiaStack = stack;
+        this.player = playerInv.player;
         this.kaiaInventory = new InventoryKaia(stack);
         this.kaiaInventory.loadFromNBT();
 
-        // Backpack — 9×9 grid, starts at GUI position (8, 8)
+        this.addDataSlot(new DataSlot() {
+            @Override public int get() { return kaiaInventory.getCurrentPageIndex(); }
+            @Override public void set(int value) { kaiaInventory.setCurrentPage(value); }
+        });
+
+        this.craftMatrix = new TransientCraftingContainer(this, 3, 3);
+        this.craftResult = new ResultContainer();
+
+        // Craft result — slot 0, position from 1.12.2
+        this.addSlot(new ResultSlot(playerInv.player, craftMatrix, craftResult, 0, 199, 105));
+
+        // Craft matrix 3×3 — slots 1-9, positions from 1.12.2
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 3; col++)
+                this.addSlot(new Slot(craftMatrix, col + row * 3, 181 + col * 18, 52 + row * 18));
+
+        // Backpack 9×9 grid — slots 10-90, positions from 1.12.2
         for (int row = 0; row < 9; row++)
             for (int col = 0; col < 9; col++)
-                this.addSlot(new Slot(kaiaInventory, col + row * 9, 8 + col * 18, 8 + row * 18));
+                this.addSlot(new KaiaSlot(kaiaInventory, row * 9 + col, col * 18 + 8, row * 18 + 8));
 
-        // Player hotbar (bottom row)
-        for (int col = 0; col < 9; col++)
-            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 230));
-
-        // Player main inventory (3 rows above hotbar)
+        // Player main inventory — slots 91-117, positions from 1.12.2
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 9; col++)
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 172 + row * 18));
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, col * 18 + 8, row * 18 + 174));
+
+        // Player hotbar — slots 118-126, positions from 1.12.2
+        for (int col = 0; col < 9; col++)
+            this.addSlot(new Slot(playerInv, col, col * 18 + 8, 232));
     }
 
     private static ItemStack findKaia(Inventory playerInv) {
@@ -67,9 +91,33 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             kaiaInventory.setCurrentPage(kaiaInventory.getCurrentPageIndex() - 1);
         else if (dir == 1)
             kaiaInventory.setCurrentPage(kaiaInventory.getCurrentPageIndex() + 1);
+
+        // Batch-update all backpack slot items from the new page.
+        // Slot.getItem() returns the stored item (not container.getItem()),
+        // so each slot must be refreshed when the page changes.
+        kaiaInventory.suppressSave = true;
+        for (int i = BACKPACK_START; i <= BACKPACK_END; i++) {
+            int idx = i - BACKPACK_START;
+            this.slots.get(i).set(kaiaInventory.getItem(idx).copy());
+        }
+        kaiaInventory.suppressSave = false;
         kaiaInventory.saveToNBT();
         broadcastChanges();
         return true;
+    }
+
+    @Override
+    public void slotsChanged(Container container) {
+        super.slotsChanged(container);
+        if (container == this.craftMatrix) {
+            Level level = this.player.level();
+            level.getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, craftMatrix, level)
+                .ifPresentOrElse(
+                    recipe -> craftResult.setItem(0, recipe.assemble(craftMatrix, level.registryAccess())),
+                    () -> craftResult.setItem(0, net.minecraft.world.item.ItemStack.EMPTY)
+                );
+        }
     }
 
     @Override
@@ -77,23 +125,131 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         Slot slot = this.slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
 
-        ItemStack source = slot.getItem();
-        ItemStack copy = source.copy();
+        ItemStack stack = slot.getItem();
+        ItemStack copy = stack.copy();
 
-        if (index <= BACKPACK_END) {
-            // Backpack → player
-            if (!moveItemStackTo(source, PLAYER_HOTBAR_START, this.slots.size(), false))
+        if (index == CRAFT_RESULT) {
+            if (!moveItemStackTo(stack, BACKPACK_START, this.slots.size(), true))
+                return ItemStack.EMPTY;
+            slot.onTake(player, stack);
+        } else if (index <= BACKPACK_END) {
+            if (!moveItemStackTo(stack, PLAYER_INV_START, this.slots.size(), false))
                 return ItemStack.EMPTY;
         } else {
-            // Player → backpack
-            if (!moveItemStackTo(source, BACKPACK_START, BACKPACK_END + 1, false))
+            if (!moveItemStackTo(stack, BACKPACK_START, BACKPACK_END + 1, false))
                 return ItemStack.EMPTY;
         }
 
-        if (source.isEmpty()) slot.set(ItemStack.EMPTY);
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
 
         return copy;
+    }
+
+    /**
+     * Custom moveItemStackTo — uses slot.getMaxStackSize(stack) instead of
+     * Math.min(slot limit, item limit). This allows stacks > 64 to merge
+     * correctly in the Kaia backpack, matching 1.12.2 behavior.
+     */
+    @Override
+    protected boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverse) {
+        boolean changed = false;
+        int i = reverse ? endIndex - 1 : startIndex;
+
+        if (stack.isStackable()) {
+            while (!stack.isEmpty()) {
+                if (reverse) { if (i < startIndex) break; }
+                else { if (i >= endIndex) break; }
+
+                Slot slot = this.slots.get(i);
+                ItemStack existing = slot.getItem();
+                if (!existing.isEmpty() && ItemStack.isSameItemSameTags(stack, existing)) {
+                    int total = existing.getCount() + stack.getCount();
+                    // Use slot's item-aware limit (KaiaSlot ignores vanilla item cap)
+                    int maxSize = slot.getMaxStackSize(stack);
+                    if (total <= maxSize) {
+                        stack.setCount(0);
+                        existing.setCount(total);
+                        slot.setChanged();
+                        changed = true;
+                    } else if (existing.getCount() < maxSize) {
+                        stack.shrink(maxSize - existing.getCount());
+                        existing.setCount(maxSize);
+                        slot.setChanged();
+                        changed = true;
+                    }
+                }
+
+                if (reverse) --i; else ++i;
+            }
+        }
+
+        if (!stack.isEmpty()) {
+            i = reverse ? endIndex - 1 : startIndex;
+            while (true) {
+                if (reverse) { if (i < startIndex) break; }
+                else { if (i >= endIndex) break; }
+
+                Slot slot = this.slots.get(i);
+                if (slot.getItem().isEmpty() && slot.mayPlace(stack)) {
+                    int limit = slot.getMaxStackSize(stack);
+                    if (stack.getCount() > limit) {
+                        slot.setByPlayer(stack.split(limit));
+                    } else {
+                        slot.setByPlayer(stack.split(stack.getCount()));
+                    }
+                    slot.setChanged();
+                    changed = true;
+                    break;
+                }
+
+                if (reverse) --i; else ++i;
+            }
+        }
+
+        return changed;
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        // Always allow pick-all for backpack slots — matching 1.12.2 behavior
+        return slot.container != this.craftResult;
+    }
+
+    /**
+     * Override PICKUP_ALL (double-click collect) to use 200M limit instead of vanilla 64.
+     * doClick() is private in AbstractContainerMenu so we intercept at the clicked() level.
+     * Matches the original 1.12.2 ContainerKaia behavior exactly.
+     */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (clickType == ClickType.PICKUP_ALL && button == 0 && slotId >= 0 && slotId < this.slots.size()) {
+            Slot targetSlot = this.slots.get(slotId);
+            ItemStack carried = this.getCarried();
+            boolean slotBlocked = targetSlot.hasItem() ? !targetSlot.mayPickup(player) : true;
+            if (!carried.isEmpty() && slotBlocked) {
+                int maxCount = kaiaInventory.getMaxStackSize(); // 200M
+                // Pass 0 = partial stacks first, pass 1 = full stacks
+                for (int pass = 0; pass <= 1; ++pass) {
+                    for (Slot candidate : this.slots) {
+                        if (carried.getCount() >= maxCount) break;
+                        if (!candidate.hasItem()) continue;
+                        if (!candidate.mayPickup(player)) continue;
+                        if (!canTakeItemForPickAll(carried, candidate)) continue;
+                        ItemStack candidateItem = candidate.getItem();
+                        if (!ItemStack.isSameItemSameTags(carried, candidateItem)) continue;
+                        // Pass 0: skip slots already at their slot limit
+                        if (pass == 0 && candidateItem.getCount() >= candidate.getMaxStackSize(candidateItem)) continue;
+                        int toTake = Math.min(maxCount - carried.getCount(), candidateItem.getCount());
+                        carried.grow(candidate.safeTake(toTake, toTake, player).getCount());
+                    }
+                }
+                this.setCarried(carried);
+                this.broadcastChanges();
+                return;
+            }
+        }
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
@@ -105,5 +261,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         kaiaInventory.saveToNBT();
+        clearContainer(player, craftMatrix);
     }
 }

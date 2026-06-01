@@ -5,11 +5,19 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "omnipotent.refmap.json",
   "mixins": [
+    "MixinBanIpCommands",
+    "MixinBanPlayerCommands",
     "MixinEntity",
+    "MixinGiveCommand",
+    "MixinInventory",
+    "MixinItemEntity",
+    "MixinKillCommand",
     "MixinLivingEntity",
     "MixinPlayer"
   ],
-  "client": [],
+  "client": [
+    "MixinGuiOverlay"
+  ],
   "server": [
     "MixinServerPlayer"
   ]

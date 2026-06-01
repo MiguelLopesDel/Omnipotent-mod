@@ -146,15 +146,11 @@ public final class KaiaNbtPacket {
         var mainHand = player.getMainHandItem();
         if (mainHand.getItem() instanceof com.omnipotent.common.item.Kaia) {
             var wrapper = new KaiaWrapper(mainHand);
-            String entry = text + "=" + intValue;
-            String removeKey = text + "=";
-            // Remove any existing entry for this effect
-            var list = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
-            list.removeIf(s -> s.startsWith(removeKey) || s.equals(text));
-            for (String s : list) wrapper.removeFromList(KaiaConstantsNbt.kaiaPotion, s);
-            // Re-add updated list
-            for (String s : list) wrapper.addInList(KaiaConstantsNbt.kaiaPotion, s);
-            if (intValue > 0) wrapper.addInList(KaiaConstantsNbt.kaiaPotion, entry);
+            // Remove ALL existing entries for this effect (handles old level values)
+            wrapper.removeAllFromList(KaiaConstantsNbt.kaiaPotion, text + "=");
+            // Only add if applying (not removing)
+            if (intValue > 0)
+                wrapper.addInList(KaiaConstantsNbt.kaiaPotion, text + "=" + intValue);
         }
     }
 

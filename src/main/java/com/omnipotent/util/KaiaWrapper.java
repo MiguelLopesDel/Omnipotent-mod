@@ -188,6 +188,13 @@ public final class KaiaWrapper {
         }
     }
 
+    /** Remove ALL entries matching the given predicate from an NBT string list. */
+    public void removeAllFromList(String key, String startsWith) {
+        ListTag list = nbt.getList(key, Tag.TAG_STRING);
+        list.removeIf(tag -> tag.getAsString().startsWith(startsWith));
+        nbt.put(key, list);
+    }
+
     // --- Player protect list ---
 
     public List<String> playersNotToKill() {

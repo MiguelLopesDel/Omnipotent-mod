@@ -1,54 +1,89 @@
 package com.omnipotent.common.network;
 
-import com.omnipotent.Omnipotent;
-import com.omnipotent.common.network.nbtpackets.ChangedValuePacket;
-import com.omnipotent.common.network.nbtpackets.KaiaNbtPacket;
-import com.omnipotent.common.specialgui.net.KaiaContainerOpenPackte;
-import com.omnipotent.common.specialgui.net.KaiaContainerPacket;
-import com.omnipotent.common.specialgui.net.KaiaSlotChangePacket;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.NetworkRegistry;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
-import net.minecraftforge.fml.relauncher.Side;
+import com.omnipotent.common.network.packets.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.Optional;
+
+import static com.omnipotent.Omnipotent.MODID;
+
+/**
+ * Networking channel for Omnipotent.
+ * Ported from 1.12.2 SimpleNetworkWrapper to 1.20.1 SimpleChannel.
+ *
+ * Direction key:
+ *   C2S = Client → Server
+ *   S2C = Server → Client
+ */
 public class NetworkRegister {
 
-    private static SimpleNetworkWrapper channel;
-    private static int index = 0;
+    private static final String PROTOCOL = "1";
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(MODID, "main"),
+            () -> PROTOCOL,
+            PROTOCOL::equals,
+            PROTOCOL::equals
+    );
 
-    public static void preInitCommon() {
-        channel = NetworkRegistry.INSTANCE.newSimpleChannel(Omnipotent.MODID);
-        channel.registerMessage(ReturnKaiaPacket.ReturnKaiaPacketHandler.class, ReturnKaiaPacket.class, ++index, Side.SERVER);
-        channel.registerMessage(KaiaNbtPacket.KaiaNbtPacketHandler.class, KaiaNbtPacket.class, ++index, Side.SERVER);
-        channel.registerMessage(KillPacket.killPacketHandler.class, KillPacket.class, ++index, Side.SERVER);
+    private static int id = 0;
 
-        channel.registerMessage(KaiaContainerPacket.MessageHandler.class, KaiaContainerPacket.class, ++index, Side.SERVER);
-        channel.registerMessage(KaiaSlotChangePacket.MessageHandler.class, KaiaSlotChangePacket.class, ++index, Side.CLIENT);
-        channel.registerMessage(KaiaContainerOpenPackte.MessageHandler.class, KaiaContainerOpenPackte.class, ++index, Side.SERVER);
-        channel.registerMessage(ChangedValuePacket.ChangedValuePacketHandler.class, ChangedValuePacket.class, ++index, Side.CLIENT);
-        channel.registerMessage(ChangedValuePacket.ChangedValuePacketHandler.class, ChangedValuePacket.class, ++index, Side.SERVER);
-        channel.registerMessage(PlayerSyncPacket.PlayerSyncPacketHandler.class, PlayerSyncPacket.class, ++index, Side.CLIENT);
-        channel.registerMessage(MoveAndBanItemsPacket.MoveAndBanItemsPacketHandler.class, MoveAndBanItemsPacket.class, ++index, Side.SERVER);
-        channel.registerMessage(ValidationPacket.ValidationPacketHandler.class, ValidationPacket.class, ++index, Side.CLIENT);
-        channel.registerMessage(ValidationPacket.ValidationPacketHandler.class, ValidationPacket.class, ++index, Side.SERVER);
+    public static void register() {
+        // C2S
+        CHANNEL.messageBuilder(ReturnKaiaPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(ReturnKaiaPacket::decode)
+                .encoder(ReturnKaiaPacket::encode)
+                .consumerMainThread(ReturnKaiaPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(KillPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(KillPacket::decode)
+                .encoder(KillPacket::encode)
+                .consumerMainThread(KillPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(KaiaNbtPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(KaiaNbtPacket::decode)
+                .encoder(KaiaNbtPacket::encode)
+                .consumerMainThread(KaiaNbtPacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(MoveAndBanItemsPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(MoveAndBanItemsPacket::decode)
+                .encoder(MoveAndBanItemsPacket::encode)
+                .consumerMainThread(MoveAndBanItemsPacket::handle)
+                .add();
+
+        // S2C
+        CHANNEL.messageBuilder(ChangedValuePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(ChangedValuePacket::decode)
+                .encoder(ChangedValuePacket::encode)
+                .consumerMainThread(ChangedValuePacket::handle)
+                .add();
     }
 
-    public static void sendToServer(IMessage message) {
-        channel.sendToServer(message);
+    // --- Send helpers ---
+
+    public static void sendToServer(Object packet) {
+        CHANNEL.sendToServer(packet);
     }
 
-    public static void sendToAll(IMessage message) {
-        channel.sendToAll(message);
+    public static void sendToPlayer(Object packet, ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
-    public static void sendToAround(IMessage message, int dimensionId, BlockPos pos, int range) {
-        NetworkRegistry.TargetPoint targetPoint = new NetworkRegistry.TargetPoint(dimensionId, pos.getX(), pos.getY(), pos.getZ(), range);
-        channel.sendToAllAround(message, targetPoint);
+    public static void sendToAll(Object packet) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
     }
 
-    public static void sendMessageToPlayer(IMessage msg, EntityPlayerMP player) {
-        channel.sendTo(msg, player);
+    public static void sendToAround(Object packet, ServerPlayer origin, int range) {
+        CHANNEL.send(PacketDistributor.NEAR.with(
+                PacketDistributor.TargetPoint.p(origin.getX(), origin.getY(), origin.getZ(), range, origin.level().dimension())
+        ), packet);
     }
 }

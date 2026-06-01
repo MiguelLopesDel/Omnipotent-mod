@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "omnipotent"
+version = "2.0.0-alpha.1"
+displayName = "Omnipotent"
+authors = "gamerYToffi"
+description = "O poder supremo - mod de utilidades e entidades para Minecraft."
+logoFile = ""
+
+[[dependencies.omnipotent]]
+    modId = "forge"
+    mandatory = true
+    versionRange = "[47,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.omnipotent]]
+    modId = "minecraft"
+    mandatory = true
+    versionRange = "[1.20.1]"
+    ordering = "NONE"
+    side = "BOTH"

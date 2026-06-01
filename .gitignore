@@ -20,6 +20,14 @@ crash-reports/
 # Environment
 .env
 
+# AI / Claude Code
+CLAUDE.md
+AGENTS.md
+CLAUDE.local.md
+.claude/
+.mcp/
+**/memory/MEMORY.md
+
 # OS
 .DS_Store
 Thumbs.db

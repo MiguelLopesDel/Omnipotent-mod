@@ -1,6 +1,6 @@
 {
-    "pack": {
-        "description": "Mod assets",
-        "pack_format": 3
-    }
+  "pack": {
+    "description": "Omnipotent mod resources",
+    "pack_format": 15
+  }
 }

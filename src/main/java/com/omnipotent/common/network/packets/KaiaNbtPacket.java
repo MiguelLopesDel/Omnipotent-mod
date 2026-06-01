@@ -142,14 +142,16 @@ public final class KaiaNbtPacket {
             player.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE / 15, level - 1, false, false));
         }
 
-        // Persist in Kaia NBT — rebuild the entire list atomically.
+        // Persist as Compound NBT: key=effectId, value=level (as int)
         com.omnipotent.util.KaiaUtil.findKaiaInInventory(player).ifPresent(wrapper -> {
-            var current = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
-            String prefix = text + "=";
-            current.removeIf(s -> s.startsWith(prefix));     // Remove old entries for this effect
-            if (intValue > 0)
-                current.add(prefix + intValue);              // Add new entry if applying
-            wrapper.setStringList(KaiaConstantsNbt.kaiaPotion, current);  // Atomic replace
+            var nbt = wrapper.getNbt();
+            var potions = nbt.getCompound("potionData");
+            if (intValue <= 0) {
+                potions.remove(text);                        // removal
+            } else {
+                potions.putInt(text, intValue);              // set
+            }
+            nbt.put("potionData", potions);                  // write back
         });
     }
 

@@ -282,21 +282,16 @@ public class Kaia extends PickaxeItem {
             });
         }
 
-        // Re-apply permanent effects from kaiaPotion NBT if they are missing or about to expire
-        // Format stored: "resourcelocation=level" e.g. "minecraft:speed=1"
+        // Re-apply permanent effects stored as Compound NBT: key=id, value=int level
         if (!(player instanceof net.minecraft.server.level.ServerPlayer)) return;
-        var potionList = wrapper.getStringList(KaiaConstantsNbt.kaiaPotion);
-        for (String entry : potionList) {
-            int sep = entry.lastIndexOf('=');
-            if (sep < 0) continue;
-            String id  = entry.substring(0, sep);
-            int    lvl = org.apache.commons.lang3.math.NumberUtils.toInt(entry.substring(sep + 1), 1);
-            var rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+        var potions = wrapper.getNbt().getCompound("potionData");
+        for (String key : potions.getAllKeys()) {
+            int lvl = potions.getInt(key);
+            var rl = net.minecraft.resources.ResourceLocation.tryParse(key);
             if (rl == null) continue;
             net.minecraft.world.effect.MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(rl);
             if (effect == null) continue;
             var active = player.getEffect(effect);
-            // Re-apply if missing or less than 100 ticks remaining
             if (active == null || active.getDuration() < 100) {
                 player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                         effect, Integer.MAX_VALUE / 15, Math.max(0, lvl - 1), false, false));

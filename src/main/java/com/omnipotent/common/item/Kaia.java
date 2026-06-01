@@ -208,14 +208,44 @@ public class Kaia extends PickaxeItem {
     }
 
     // =====================================================================
-    // MANA MANAGEMENT (Botania stub)
+    // MANA MANAGEMENT (Botania)
     // =====================================================================
 
+    private static final String BOTANIA_MODID = "botania";
+
     private void manaManager(KaiaWrapper wrapper, Player player) {
-        // TODO: Botania 1.20.1 API — IManaItem / IManaReceiver
-        // if (wrapper.getBoolean(chargeManaItemsInInventory)) chargeManaInInventory(player);
-        // int range = wrapper.getInteger(chargeManaInBlocksAround);
-        // if (range > 1) chargeManaInAroundBlocks(player, range);
+        if (!net.minecraftforge.fml.ModList.get().isLoaded(BOTANIA_MODID)) return;
+
+        if (wrapper.getBoolean(chargeManaItemsInInventory))
+            chargeManaInInventory(player);
+
+        int range = wrapper.getInteger(chargeManaInBlocksAround);
+        if (range > 1)
+            chargeManaInAroundBlocks(player, range);
+    }
+
+    private void chargeManaInInventory(Player player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.isEmpty()) continue;
+            stack.getCapability(vazkii.botania.api.BotaniaForgeCapabilities.MANA_ITEM).ifPresent(manaItem -> {
+                int missing = manaItem.getMaxMana() - manaItem.getMana();
+                if (missing > 0) manaItem.addMana(missing);
+            });
+        }
+    }
+
+    private void chargeManaInAroundBlocks(Player player, int range) {
+        BlockPos center = player.blockPosition();
+        Level level = player.level();
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-range, -range, -range),
+                center.offset(range, range, range))) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be == null) continue;
+            be.getCapability(vazkii.botania.api.BotaniaForgeCapabilities.MANA_RECEIVER).ifPresent(receiver -> {
+                if (!receiver.isFull()) receiver.receiveMana(Integer.MAX_VALUE);
+            });
+        }
     }
 
     // =====================================================================

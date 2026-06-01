@@ -148,8 +148,13 @@ dependencies {
     // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
     // modLocalRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
 
-    // Botania — optional integration (mana charging). API-only at compile time; not a hard dependency.
-    modCompileOnly "vazkii.botania:Botania:1.20.1-453-FORGE:api"
+    // Botania — optional integration (mana charging). Not a hard dependency.
+    modCompileOnly "vazkii.botania:Botania:${botania_version}:api"
+    modLocalRuntime "vazkii.botania:Botania:${botania_version}"
+
+    // JEI — optional integration (recipe viewer). Not a hard dependency.
+    modCompileOnly "mezz.jei:jei-1.20.1-forge-api:${jei_version}"
+    modLocalRuntime "mezz.jei:jei-1.20.1-forge:${jei_version}"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

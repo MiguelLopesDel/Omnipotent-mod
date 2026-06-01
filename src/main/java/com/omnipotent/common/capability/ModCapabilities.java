@@ -55,7 +55,7 @@ public class ModCapabilities {
         @SubscribeEvent
         public static void onAttachEntity(AttachCapabilitiesEvent<Entity> event) {
             if (!(event.getObject() instanceof Player)) return;
-            event.addCapability(KEY_KAIA_BRAND, new KaiaBrandProvider()); // serializable — persists through death
+            event.addCapability(KEY_KAIA_BRAND, new SimpleProvider<>(KAIA_BRAND, new KaiaBrandItems()));
             event.addCapability(KEY_BLOCK_MODE,  new SimpleProvider<>(BLOCK_MODE,  new BlockModePlayer()));
         }
 
@@ -68,9 +68,9 @@ public class ModCapabilities {
         }
     }
 
-    // ---- Generic simple provider (no serialization needed for in-memory caps) ----
+    // ---- Generic provider with NBT serialization ---- //
 
-    public static class SimpleProvider<T> implements ICapabilityProvider {
+    public static class SimpleProvider<T> implements ICapabilityProvider, ICapabilitySerializable<CompoundTag> {
         private final Capability<T> cap;
         private final T instance;
         private final LazyOptional<T> opt;
@@ -85,20 +85,23 @@ public class ModCapabilities {
         public <C> LazyOptional<C> getCapability(@Nonnull Capability<C> query, @Nullable Direction side) {
             return cap.orEmpty(query, opt);
         }
-    }
 
-    // ---- Serializable provider for KaiaBrand (persists across respawn/death) ----
-
-    public static class KaiaBrandProvider implements ICapabilityProvider, ICapabilitySerializable<CompoundTag> {
-        private final KaiaBrandItems impl = new KaiaBrandItems();
-        private final LazyOptional<IKaiaBrand> opt = LazyOptional.of(() -> impl);
-
-        @Nonnull @Override
-        public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> query, @Nullable Direction side) {
-            return KAIA_BRAND.orEmpty(query, opt);
+        @Override
+        public CompoundTag serializeNBT() {
+            // Delegate to instance serialization via known-capability dispatch
+            if (instance instanceof com.omnipotent.common.capability.kaiacap.KaiaBrandItems k)
+                return k.serializeNBT();
+            if (instance instanceof BlockModePlayer b)
+                return b.serializeNBT();
+            return new CompoundTag();
         }
 
-        @Override public CompoundTag serializeNBT()               { return impl.serializeNBT(); }
-        @Override public void        deserializeNBT(CompoundTag t){ impl.deserializeNBT(t); }
+        @Override
+        public void deserializeNBT(CompoundTag tag) {
+            if (instance instanceof com.omnipotent.common.capability.kaiacap.KaiaBrandItems k)
+                k.deserializeNBT(tag);
+            else if (instance instanceof BlockModePlayer b)
+                b.deserializeNBT(tag);
+        }
     }
 }

@@ -65,6 +65,12 @@ public class NetworkRegister {
                 .consumerMainThread(OpenBackpackPacket::handle)
                 .add();
 
+        CHANNEL.messageBuilder(KaiaPagePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(KaiaPagePacket::decode)
+                .encoder(KaiaPagePacket::encode)
+                .consumerMainThread(KaiaPagePacket::handle)
+                .add();
+
         // S2C
         CHANNEL.messageBuilder(ChangedValuePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(ChangedValuePacket::decode)

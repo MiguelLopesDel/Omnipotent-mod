@@ -485,7 +485,7 @@ public final class KaiaUtil {
             BlockPos[] positions = {pos};
             List<ItemStack> drops = collectBlockDrops(player, positions, kaia);
             level.removeBlock(pos, false); // removeBlock avoids vanilla drop logic — we collect drops manually
-            deliverDropsToPlayer(player, drops, kaia);
+            deliverDropsToPlayer(player, drops, kaia, pos);
         }
     }
 
@@ -497,7 +497,7 @@ public final class KaiaUtil {
         if (kaia.getBoolean(noBreakTileEntity) && areaHasTileEntities(level, center, half)) {
             List<ItemStack> drops = collectBlockDrops(player, new BlockPos[]{center}, kaia);
             level.removeBlock(center, false);
-            deliverDropsToPlayer(player, drops, kaia);
+            deliverDropsToPlayer(player, drops, kaia, center);
             return;
         }
 
@@ -521,7 +521,7 @@ public final class KaiaUtil {
         for (BlockPos bp : toBreak)
             level.removeBlock(bp, false);
 
-        deliverDropsToPlayer(player, allDrops, kaia);
+        deliverDropsToPlayer(player, allDrops, kaia, center);
     }
 
     private static boolean areaHasTileEntities(Level level, BlockPos center, int half) {
@@ -585,11 +585,12 @@ public final class KaiaUtil {
     }
 
     /**
-     * Deliver mining drops respecting autoBackPack flag.
+     * Deliver mining drops.
      * autoBackPack=true  → compact + add to Kaia backpack
-     * autoBackPack=false → spawn ItemEntities at player's feet (original behavior)
+     * autoBackPack=false → spawn ItemEntities at the broken block positions
      */
-    private static void deliverDropsToPlayer(ServerPlayer player, List<ItemStack> drops, KaiaWrapper kaia) {
+    private static void deliverDropsToPlayer(ServerPlayer player, List<ItemStack> drops,
+                                              KaiaWrapper kaia, BlockPos at) {
         if (drops.isEmpty()) return;
         compactDrops(drops);
         drops.removeIf(ItemStack::isEmpty);
@@ -600,7 +601,9 @@ public final class KaiaUtil {
         } else {
             for (ItemStack drop : drops) {
                 if (!drop.isEmpty())
-                    player.drop(drop, false);
+                    player.level().addFreshEntity(
+                            new net.minecraft.world.entity.item.ItemEntity(
+                                    player.level(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, drop));
             }
         }
     }

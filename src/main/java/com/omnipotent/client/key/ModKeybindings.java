@@ -15,12 +15,20 @@ public class ModKeybindings {
     public static final KeyMapping OPEN_KAIA_BACKPACK = new KeyMapping(
             "key.omnipotent.open_backpack",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_B, // B key
+            GLFW.GLFW_KEY_B,
+            "key.categories.omnipotent"
+    );
+
+    public static final KeyMapping OPEN_KAIA_CONFIG = new KeyMapping(
+            "key.omnipotent.open_config",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R,
             "key.categories.omnipotent"
     );
 
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(OPEN_KAIA_BACKPACK);
+        event.register(OPEN_KAIA_CONFIG);
     }
 }

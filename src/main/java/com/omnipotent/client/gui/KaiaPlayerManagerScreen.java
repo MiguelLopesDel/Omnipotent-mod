@@ -8,27 +8,33 @@ import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.players.PlayerList;
 
 import java.util.List;
 
 /**
  * Manages the protected-players list (playersDontKill).
- * Also toggles playersWhoShouldNotBeKilledInCounterAttack and playerDontKillInDirectAttack.
+ *
+ * Bottom panel layout (2 rows, 52 px tall):
+ *   Row 1  [nameBox ── Add]   + "Click to remove" hint
+ *   Row 2  [← Back]  [No Counter Kill: ON/OFF]  [No Direct Kill: ON/OFF]
  */
 public class KaiaPlayerManagerScreen extends KaiaListScreen {
 
+    private static final int PANEL = 52;
+
     private EditBox nameBox;
-    private Button counterBtn;
-    private Button directBtn;
+    private Button  counterBtn;
+    private Button  directBtn;
 
     public KaiaPlayerManagerScreen(Screen parent) {
         super(Component.translatable("guikaia.playermanager"), parent);
     }
+
+    @Override protected int extraPanelHeight() { return PANEL; }
 
     @Override
     protected void buildRows() {
@@ -42,7 +48,11 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        nameBox = new EditBox(font, width / 2 - 70, height - EXTRA_H + 2, 100, 12,
+        int panelTop = height - PANEL;
+
+        // Row 1: input + Add (start after the divider line, 6 px margin)
+        int row1Y = panelTop + 6;
+        nameBox = new EditBox(font, width / 2 - 55, row1Y, 110, 14,
                 Component.literal("Player name"));
         nameBox.setMaxLength(40);
         nameBox.setHint(Component.literal("Player name..."));
@@ -51,42 +61,51 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
         addRenderableWidget(Button.builder(
                 Component.literal("Add"),
                 b -> addPlayer())
-                .bounds(width / 2 + 34, height - EXTRA_H + 1, 40, 14)
+                .bounds(width / 2 + 59, row1Y, 40, 14)
                 .build());
 
-        // Back button provided by KaiaListScreen base class
+        // Row 2: Back (from base) + flag toggles
+        int row2Y = panelTop + 24;
+
+        // Back button — placed manually here so we control exact Y
+        addRenderableWidget(Button.builder(
+                Component.literal("← Back"),
+                b -> net.minecraft.client.Minecraft.getInstance().setScreen(parent))
+                .bounds(4, row2Y, 60, 14)
+                .build());
 
         KaiaWrapper kaia = getKaia();
-        String counterVal = kaia != null
-                ? (kaia.getBoolean(NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack) ? "ON" : "OFF")
-                : "?";
-        String directVal = kaia != null
-                ? (kaia.getBoolean(NbtBooleanValues.playerDontKillInDirectAttack) ? "ON" : "OFF")
-                : "?";
+        String cv = kaia != null && kaia.getBoolean(NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack) ? "ON" : "OFF";
+        String dv = kaia != null && kaia.getBoolean(NbtBooleanValues.playerDontKillInDirectAttack) ? "ON" : "OFF";
 
         counterBtn = addRenderableWidget(Button.builder(
-                Component.literal("No Counter Kill: " + counterVal),
+                Component.literal("No Counter: " + cv),
                 b -> toggleFlag(NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack, b))
-                .bounds(width - 180, height - EXTRA_H + 1, 85, 14)
+                .bounds(width / 2 - 90, row2Y, 86, 14)
                 .build());
 
         directBtn = addRenderableWidget(Button.builder(
-                Component.literal("No Direct Kill: " + directVal),
+                Component.literal("No Direct: " + dv),
                 b -> toggleFlag(NbtBooleanValues.playerDontKillInDirectAttack, b))
-                .bounds(width - 90, height - EXTRA_H + 1, 85, 14)
+                .bounds(width / 2 + 2, row2Y, 86, 14)
                 .build());
     }
+
+    // ---- rendering ----
 
     @Override
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
         nameBox.render(gfx, mouseX, mouseY, 0);
-        gfx.drawString(font, Component.literal("Click a player to remove"),
-                4, height - EXTRA_H - 10, 0xAAAAAA, false);
+        // hint above the divider
+        gfx.drawString(font,
+                Component.literal("Click player to remove"),
+                4, height - PANEL - 10, 0xAAAAAA, false);
     }
+
+    // ---- interaction ----
 
     @Override
     protected void onRowClicked(Row row) {
-        // Click a player entry to remove them
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.playersDontKill, row.id, 1));
         buildRows();
@@ -102,7 +121,7 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (nameBox.isFocused()) {
-            if (key == 257 || key == 335) { addPlayer(); return true; } // Enter
+            if (key == 257 || key == 335) { addPlayer(); return true; }
             if (nameBox.keyPressed(key, scan, mods)) return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -110,18 +129,16 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
-        if (nameBox.mouseClicked(mx, my, btn)) {
-            setFocused(nameBox);
-            return true;
-        }
+        if (nameBox.mouseClicked(mx, my, btn)) { setFocused(nameBox); return true; }
         return super.mouseClicked(mx, my, btn);
     }
+
+    // ---- helpers ----
 
     private void addPlayer() {
         String name = nameBox.getValue().trim();
         if (name.isEmpty()) return;
-        NetworkRegister.sendToServer(
-                new KaiaNbtPacket(KaiaConstantsNbt.playersDontKill, name, 0));
+        NetworkRegister.sendToServer(new KaiaNbtPacket(KaiaConstantsNbt.playersDontKill, name, 0));
         nameBox.setValue("");
         buildRows();
         updateFilter();
@@ -132,9 +149,9 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
         if (kaia == null) return;
         boolean newVal = !kaia.getBoolean(flag);
         NetworkRegister.sendToServer(new KaiaNbtPacket(flag.getValue(), newVal));
-        String label = flag == NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack
-                ? "No Counter Kill: " : "No Direct Kill: ";
-        btn.setMessage(Component.literal(label + (newVal ? "ON" : "OFF")));
+        String prefix = flag == NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack
+                ? "No Counter: " : "No Direct: ";
+        btn.setMessage(Component.literal(prefix + (newVal ? "ON" : "OFF")));
     }
 
     private List<String> getProtectedPlayers() {

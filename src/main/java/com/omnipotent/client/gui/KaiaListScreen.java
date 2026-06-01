@@ -33,8 +33,10 @@ public abstract class KaiaListScreen extends Screen {
     protected static final int ROW_H      = 12;
     protected static final int ROW_PAD    = 2;
     protected static final int ROW_STEP   = ROW_H + ROW_PAD;
-    protected static final int EXTRA_H    = 32;   // bottom panel height
     protected static final int SCROLL_SPD = ROW_STEP * 3;
+
+    /** Override per-screen to change how tall the bottom panel is. */
+    protected int extraPanelHeight() { return 32; }
 
     // ---- parent screen (for Back button) ----
     protected final Screen parent;
@@ -77,7 +79,7 @@ public abstract class KaiaListScreen extends Screen {
         addRenderableWidget(Button.builder(
                 Component.literal("← Back"),
                 b -> Minecraft.getInstance().setScreen(parent))
-                .bounds(4, height - EXTRA_H + (EXTRA_H - 14) / 2, 60, 14)
+                .bounds(4, height - extraPanelHeight() + (extraPanelHeight() - 14) / 2, 60, 14)
                 .build());
     }
 
@@ -88,7 +90,7 @@ public abstract class KaiaListScreen extends Screen {
         renderBackground(gfx);
         searchBox.render(gfx, mouseX, mouseY, partial);
 
-        int listBottom = height - EXTRA_H;
+        int listBottom = height - extraPanelHeight();
         gfx.enableScissor(0, LIST_TOP, width, listBottom);
         int y = LIST_TOP - scrollPx;
         for (Row row : shownRows) {
@@ -122,7 +124,7 @@ public abstract class KaiaListScreen extends Screen {
             return true;
         }
         if (btn == 0) {
-            int listBottom = height - EXTRA_H;
+            int listBottom = height - extraPanelHeight();
             int y = LIST_TOP - scrollPx;
             for (Row row : shownRows) {
                 if (mx >= 0 && mx < width && my >= y && my < y + ROW_H && my < listBottom) {
@@ -172,7 +174,7 @@ public abstract class KaiaListScreen extends Screen {
                 shownRows.add(r);
         }
         int totalH  = shownRows.size() * ROW_STEP;
-        int visible = height - EXTRA_H - LIST_TOP;
+        int visible = height - extraPanelHeight() - LIST_TOP;
         maxScrollPx = Math.max(0, totalH - visible);
         scrollPx    = Math.min(scrollPx, maxScrollPx);
     }

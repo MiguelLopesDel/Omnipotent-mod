@@ -56,18 +56,17 @@ public class KaiaEntityBlacklistScreen extends KaiaListScreen {
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
         gfx.drawCenteredString(font,
                 Component.literal("Click to add / remove from kill blacklist"),
-                width / 2, height - EXTRA_H + 10, 0xAAAAAA);
+                width / 2, height - extraPanelHeight() + 10, 0xAAAAAA);
     }
 
     @Override
     protected void onRowClicked(Row row) {
-        List<String> blacklist = getBlacklist();
-        boolean blocked = blacklist.contains(row.id);
-        // 0 = add, 1 = remove
+        boolean blocked = row.highlighted;
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.entitiesCantKill, row.id, blocked ? 1 : 0));
-        buildRows();
-        updateFilter();
+        // Optimistic update
+        row.highlighted = !blocked;
+        row.color = !blocked ? 0xFF5555 : 0xA8FFCF;
     }
 
     private List<String> getBlacklist() {

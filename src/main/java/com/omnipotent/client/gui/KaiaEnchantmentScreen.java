@@ -25,9 +25,13 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
 
     private EditBox levelBox;
 
+    private static final int PANEL = 46;
+
     public KaiaEnchantmentScreen(Screen parent) {
         super(Component.translatable("guikaia.enchantment"), parent);
     }
+
+    @Override protected int extraPanelHeight() { return PANEL; }
 
     @Override
     protected void buildRows() {
@@ -55,22 +59,22 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        levelBox = new EditBox(font, width / 2 - 35, height - EXTRA_H + 8, 70, 14,
-                Component.literal("Level"));
+        int row2Y = height - PANEL + 26;
+        levelBox = new EditBox(font, width / 2 - 35, row2Y, 70, 14, Component.literal("Level"));
         levelBox.setValue("1");
         levelBox.setMaxLength(5);
         levelBox.setHint(Component.literal("Level"));
         addWidget(levelBox);
-
-        // Back button provided by KaiaListScreen base class
     }
 
     @Override
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
-        levelBox.render(gfx, mouseX, mouseY, 0);
         gfx.drawCenteredString(font,
-                Component.literal("Click to add / remove  |  Level:"),
-                width / 2 - 40, height - EXTRA_H + 2, 0xAAAAAA);
+                Component.literal("Click to add / remove enchantment"),
+                width / 2, height - PANEL + 6, 0xAAAAAA);
+        gfx.drawString(font, Component.literal("Level:"),
+                width / 2 - 68, height - PANEL + 29, 0xCCCCCC, false);
+        levelBox.render(gfx, 0, 0, 0);
     }
 
     @Override

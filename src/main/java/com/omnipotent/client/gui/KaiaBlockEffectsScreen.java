@@ -55,18 +55,17 @@ public class KaiaBlockEffectsScreen extends KaiaListScreen {
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
         gfx.drawCenteredString(font,
                 Component.literal("Click to toggle effect blocking"),
-                width / 2, height - EXTRA_H + 10, 0xAAAAAA);
+                width / 2, height - extraPanelHeight() + 10, 0xAAAAAA);
     }
 
     @Override
     protected void onRowClicked(Row row) {
-        List<String> blocked = getBlockedList();
-        boolean isBlocked = blocked.contains(row.id);
-        // 0 = add to blocked list, 1 = remove from blocked list
+        boolean isBlocked = row.highlighted;
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.effectsBlockeds, row.id, isBlocked ? 1 : 0));
-        buildRows();
-        updateFilter();
+        // Optimistic update
+        row.highlighted = !isBlocked;
+        row.color = !isBlocked ? 0xFF5555 : row.color == 0xFF5555 ? 0xFFAA00 : 0xA8FFCF;
     }
 
     private List<String> getBlockedList() {

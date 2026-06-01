@@ -24,9 +24,13 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
     private EditBox levelBox;
 
+    private static final int PANEL = 46;
+
     public KaiaPotionApplyScreen(Screen parent) {
         super(Component.translatable("guikaia.potion"), parent);
     }
+
+    @Override protected int extraPanelHeight() { return PANEL; }
 
     @Override
     protected void buildRows() {
@@ -53,35 +57,41 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        levelBox = new EditBox(font, width / 2 - 35, height - EXTRA_H + 8, 70, 14,
-                Component.literal("Level"));
+        // Row 2 (bottom row): Level label + input box — Back is added by base class
+        int row2Y = height - PANEL + 26;
+        levelBox = new EditBox(font, width / 2 - 35, row2Y, 70, 14, Component.literal("Level"));
         levelBox.setValue("1");
         levelBox.setMaxLength(3);
         levelBox.setHint(Component.literal("Level"));
         addWidget(levelBox);
-
-        // Back button provided by KaiaListScreen base class
     }
 
     @Override
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
-        levelBox.render(gfx, mouseX, mouseY, 0);
+        // Row 1: help text
         gfx.drawCenteredString(font,
-                Component.literal("Click active to remove, inactive to apply  |  Level:"),
-                width / 2 - 38, height - EXTRA_H + 2, 0xAAAAAA);
+                Component.literal("Click to apply / remove effect"),
+                width / 2, height - PANEL + 6, 0xAAAAAA);
+        // Row 2: Level label + box
+        gfx.drawString(font, Component.literal("Level:"),
+                width / 2 - 68, height - PANEL + 29, 0xCCCCCC, false);
+        levelBox.render(gfx, 0, 0, 0);
     }
 
     @Override
     protected void onRowClicked(Row row) {
-        Map<MobEffect, MobEffectInstance> active = getActiveEffects();
         MobEffect effect = (MobEffect) row.payload;
-        boolean isActive = active.containsKey(effect);
+        // Use row.highlighted as the authoritative "is active" state for optimistic updates.
+        // getActiveEffects() lags behind because the server applies the effect asynchronously.
+        boolean isActive = row.highlighted;
 
         int lvl = isActive ? 0 : parseLevelBox();
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.kaiaPotion, row.id, lvl));
-        buildRows();
-        updateFilter();
+
+        // Optimistic update: flip the highlight immediately so feedback is instant
+        row.highlighted = !isActive;
+        row.color = !isActive ? 0xFFFF55 : effect.isBeneficial() ? 0xA8FFCF : 0xFF7777;
     }
 
     @Override

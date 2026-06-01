@@ -484,7 +484,7 @@ public final class KaiaUtil {
             Level level = player.level();
             BlockPos[] positions = {pos};
             List<ItemStack> drops = collectBlockDrops(player, positions, kaia);
-            level.destroyBlock(pos, false);
+            level.removeBlock(pos, false); // removeBlock avoids vanilla drop logic — we collect drops manually
             deliverDropsToPlayer(player, drops, kaia);
         }
     }
@@ -496,7 +496,7 @@ public final class KaiaUtil {
         // If noBreakTileEntity is set, only break the center block if the area has TEs
         if (kaia.getBoolean(noBreakTileEntity) && areaHasTileEntities(level, center, half)) {
             List<ItemStack> drops = collectBlockDrops(player, new BlockPos[]{center}, kaia);
-            level.destroyBlock(center, false);
+            level.removeBlock(center, false);
             deliverDropsToPlayer(player, drops, kaia);
             return;
         }
@@ -519,7 +519,7 @@ public final class KaiaUtil {
 
         // Destroy blocks
         for (BlockPos bp : toBreak)
-            level.destroyBlock(bp, false);
+            level.removeBlock(bp, false);
 
         deliverDropsToPlayer(player, allDrops, kaia);
     }

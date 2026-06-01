@@ -186,7 +186,7 @@ public abstract class KaiaListScreen extends Screen {
 
     public static class Row {
         public final String    id;
-        public final Component label;
+        public Component       label;
         public final String    searchKey;
         public int     color       = 0xA8FFCF;
         public boolean highlighted = false;

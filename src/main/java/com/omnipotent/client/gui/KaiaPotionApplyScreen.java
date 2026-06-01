@@ -3,11 +3,12 @@ package com.omnipotent.client.gui;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaNbtPacket;
 import com.omnipotent.util.KaiaConstantsNbt;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -17,14 +18,19 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Apply permanent mob effects to the Kaia holder.
- * Shows all effects; active ones are highlighted. Click to add at the given level, or remove.
+ * Apply permanent effects to the Kaia holder (stored in kaiaPotion NBT).
+ *
+ * Color legend:
+ *   Yellow (highlighted)  = effect is active at the shown level
+ *   Green                  = beneficial effect, not active
+ *   Red                    = harmful effect, not active
+ *
+ * Click: if active → remove (level 0). If inactive → apply at the level in the box.
  */
 public class KaiaPotionApplyScreen extends KaiaListScreen {
 
-    private EditBox levelBox;
-
     private static final int PANEL = 46;
+    private EditBox levelBox;
 
     public KaiaPotionApplyScreen(Screen parent) {
         super(Component.translatable("guikaia.potion"), parent);
@@ -40,16 +46,25 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
         for (var entry : ForgeRegistries.MOB_EFFECTS.getEntries()) {
             MobEffect effect = entry.getValue();
             String id = entry.getKey().location().toString();
+            int lvl = 0;
             MobEffectInstance inst = active.get(effect);
-            int currentLvl = inst != null ? inst.getAmplifier() + 1 : 0;
+            if (inst != null) lvl = inst.getAmplifier() + 1;
 
-            Component label = currentLvl > 0
-                    ? Component.literal(effect.getDisplayName().getString() + "  [" + currentLvl + "]")
-                    : effect.getDisplayName();
+            // Build rich label with coloured indicators
+            Component label;
+            if (lvl > 0) {
+                label = Component.literal("✔ ").withStyle(ChatFormatting.GREEN)
+                        .append(effect.getDisplayName().plainCopy()
+                                .withStyle(ChatFormatting.YELLOW))
+                        .append(Component.literal("  [" + lvl + "]").withStyle(ChatFormatting.GOLD));
+            } else {
+                label = Component.literal("   ").append(effect.getDisplayName().plainCopy()
+                        .withStyle(effect.isBeneficial() ? ChatFormatting.GREEN : ChatFormatting.RED));
+            }
 
             Row row = new Row(id, effect.getDisplayName().getString(), label);
-            row.color = currentLvl > 0 ? 0xFFFF55 : effect.isBeneficial() ? 0xA8FFCF : 0xFF7777;
-            row.highlighted = currentLvl > 0;
+            row.color = lvl > 0 ? 0xFFFF55 : effect.isBeneficial() ? 0xA8FFCF : 0xFF7777;
+            row.highlighted = lvl > 0;
             row.payload = effect;
             allRows.add(row);
         }
@@ -57,7 +72,6 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        // Row 2 (bottom row): Level label + input box — Back is added by base class
         int row2Y = height - PANEL + 26;
         levelBox = new EditBox(font, width / 2 - 35, row2Y, 70, 14, Component.literal("Level"));
         levelBox.setValue("1");
@@ -68,9 +82,9 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
     @Override
     protected void renderExtra(GuiGraphics gfx, int mouseX, int mouseY) {
-        // Row 1: help text
+        // Row 1: help
         gfx.drawCenteredString(font,
-                Component.literal("Click to apply / remove effect"),
+                Component.literal("✔ = Active  |  Click to toggle  |  Type level in box below"),
                 width / 2, height - PANEL + 6, 0xAAAAAA);
         // Row 2: Level label + box
         gfx.drawString(font, Component.literal("Level:"),
@@ -81,37 +95,38 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
     @Override
     protected void onRowClicked(Row row) {
         MobEffect effect = (MobEffect) row.payload;
-        // Use row.highlighted as the authoritative "is active" state for optimistic updates.
-        // getActiveEffects() lags behind because the server applies the effect asynchronously.
-        boolean isActive = row.highlighted;
+        boolean wasActive = row.highlighted;
+        int lvl = wasActive ? 0 : parseLevelBox();
 
-        int lvl = isActive ? 0 : parseLevelBox();
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.kaiaPotion, row.id, lvl));
 
-        // Optimistic update: flip the highlight immediately so feedback is instant
-        row.highlighted = !isActive;
-        row.color = !isActive ? 0xFFFF55 : effect.isBeneficial() ? 0xA8FFCF : 0xFF7777;
+        // Optimistic update: flip immediately so feedback is instant
+        row.highlighted = !wasActive;
+        row.color = !wasActive ? 0xFFFF55
+                : effect.isBeneficial() ? 0xA8FFCF : 0xFF7777;
+
+        // Update label text immediately too
+        if (!wasActive) {
+            row.label = Component.literal("✔ ").withStyle(ChatFormatting.GREEN)
+                    .append(effect.getDisplayName().plainCopy().withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal("  [" + lvl + "]").withStyle(ChatFormatting.GOLD));
+        } else {
+            row.label = Component.literal("   ").append(effect.getDisplayName().plainCopy()
+                    .withStyle(effect.isBeneficial() ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
     }
 
-    @Override
-    public boolean charTyped(char c, int mods) {
+    @Override public boolean charTyped(char c, int mods) {
         if (levelBox.isFocused()) return levelBox.charTyped(c, mods);
         return super.charTyped(c, mods);
     }
-
-    @Override
-    public boolean keyPressed(int key, int scan, int mods) {
+    @Override public boolean keyPressed(int key, int scan, int mods) {
         if (levelBox.isFocused() && levelBox.keyPressed(key, scan, mods)) return true;
         return super.keyPressed(key, scan, mods);
     }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
-        if (levelBox.mouseClicked(mx, my, btn)) {
-            setFocused(levelBox);
-            return true;
-        }
+    @Override public boolean mouseClicked(double mx, double my, int btn) {
+        if (levelBox.mouseClicked(mx, my, btn)) { setFocused(levelBox); return true; }
         return super.mouseClicked(mx, my, btn);
     }
 

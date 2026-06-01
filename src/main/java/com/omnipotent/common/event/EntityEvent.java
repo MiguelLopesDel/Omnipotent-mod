@@ -42,12 +42,11 @@ public class EntityEvent {
     @SubscribeEvent
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        // IKaiaBrand is attached per-entity — just ensure it's available server-side.
-        // If the player had Kaias in their KaiaBrand list from a previous session,
-        // they're already loaded via capability serialization.
         player.getCapability(ModCapabilities.KAIA_BRAND).ifPresent(cap -> {
-            // Restore any Kaias from the brand list back to inventory if inventory is empty
+            var peeked = cap.peekKaias();
+            LOG.info("[GaiaG] PlayerLoggedIn — brand list has {} Kaias BEFORE restore", peeked.size());
             var kaias = cap.popAllKaias();
+            LOG.info("[GaiaG] Popped {} Kaias, restoring to inventory...", kaias.size());
             for (var kaia : kaias) {
                 if (!player.getInventory().add(kaia))
                     player.drop(kaia, false);

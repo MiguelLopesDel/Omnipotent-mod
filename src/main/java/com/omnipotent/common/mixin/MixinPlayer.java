@@ -4,7 +4,7 @@ import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
-import com.omnipotent.util.UtilityHelper;
+import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -22,10 +22,10 @@ import java.util.Optional;
 @Mixin(Player.class)
 public abstract class MixinPlayer implements IEntityPlayer {
 
-    @Unique
-    private boolean renderSpecialName;
-    @Unique
-    private boolean hasKaia;
+    @Unique private boolean renderSpecialName;
+    @Unique private boolean hasKaia;
+
+    // ---- Death prevention ----
 
     // Kaia holders never die — cancel the full death sequence
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
@@ -37,14 +37,16 @@ public abstract class MixinPlayer implements IEntityPlayer {
         }
     }
 
+    // ---- Damage / counter-attack ----
+
     // All damage is cancelled for Kaia holders; counter-attack if configured
     @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
     private void onPlayerHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         Player player = (Player)(Object)this;
-        Optional<com.omnipotent.util.KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(player);
+        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(player);
         if (opt.isEmpty()) return;
 
-        com.omnipotent.util.KaiaWrapper kaia = opt.get();
+        KaiaWrapper kaia = opt.get();
         Entity attacker = source.getEntity();
 
         if (attacker instanceof Player attackerPlayer) {
@@ -57,36 +59,59 @@ public abstract class MixinPlayer implements IEntityPlayer {
         }
 
         if (kaia.getBoolean(NbtBooleanValues.counterAttack) && attacker != null) {
-            attacker.kill();
+            KaiaUtil.killChoice(attacker, player, kaia);
         }
 
         cir.setReturnValue(false);
         cir.cancel();
     }
 
-    // Kaia can never be dropped by the player (Q key / death drops)
+    // ---- Kaia drop protection ----
+
+    /**
+     * Kaia can only be dropped by the player's own voluntary action (Q key).
+     * Voluntary drops come from net.minecraft.* callers (ServerGamePacketListenerImpl).
+     * External mods calling player.drop(kaiaStack, ...) directly are blocked.
+     *
+     * Matches 1.12.2 cancelExecution() / dropItem() mixin logic.
+     */
     @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("HEAD"), cancellable = true)
-    private void preventKaiaDrop(ItemStack item, boolean dropAround, boolean traceItem,
+    private void guardKaiaDrop(ItemStack item, boolean dropAround, boolean traceItem,
             CallbackInfoReturnable<ItemEntity> cir) {
-        if (item.getItem() instanceof Kaia) {
+        if (item.getItem() instanceof Kaia && isExternalCaller()) {
             cir.setReturnValue(null);
             cir.cancel();
         }
     }
 
-    // Death inventory drops also go through the other overload — block it too
     @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;Z)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("HEAD"), cancellable = true)
-    private void preventKaiaDropSimple(ItemStack item, boolean dropAround,
+    private void guardKaiaDropSimple(ItemStack item, boolean dropAround,
             CallbackInfoReturnable<ItemEntity> cir) {
-        if (item.getItem() instanceof Kaia) {
+        if (item.getItem() instanceof Kaia && isExternalCaller()) {
             cir.setReturnValue(null);
             cir.cancel();
         }
     }
 
-    // --- IEntityPlayer ---
+    /**
+     * Returns true if the call originates from code OUTSIDE minecraft/forge/omnipotent.
+     * Stack depth: [0]=getStackTrace [1]=isExternalCaller [2]=inject proxy [3]=Player.drop [4]=caller
+     */
+    @Unique
+    private static boolean isExternalCaller() {
+        StackTraceElement[] trace = Thread.currentThread().getStackTrace();
+        if (trace.length > 4) {
+            String caller = trace[4].getClassName();
+            return !caller.startsWith("net.minecraft")
+                    && !caller.startsWith("net.minecraftforge")
+                    && !caller.startsWith("com.omnipotent");
+        }
+        return false;
+    }
+
+    // ---- IEntityPlayer ----
 
     @Override public boolean renderSpecialName() { return renderSpecialName; }
     @Override public void setRenderSpecialName(boolean v) { this.renderSpecialName = v; }

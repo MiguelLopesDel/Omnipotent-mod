@@ -121,12 +121,23 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
         return super.keyPressed(key, scan, mods);
     }
     @Override public boolean mouseClicked(double mx, double my, int btn) {
+        // Auto-cap levelBox value when clicking away (loses focus)
+        if (levelBox.isFocused())
+            capLevelBox();
+
         if (levelBox.mouseClicked(mx, my, btn)) { setFocused(levelBox); return true; }
         return super.mouseClicked(mx, my, btn);
     }
 
+    private void capLevelBox() {
+        try {
+            int val = Integer.parseInt(levelBox.getValue().trim());
+            if (val > 32767) levelBox.setValue("32767");
+        } catch (NumberFormatException ignored) {}
+    }
+
     private int parseLevelBox() {
-        try { return Math.max(1, Integer.parseInt(levelBox.getValue().trim())); }
+        try { return Math.min(32767, Math.max(1, Integer.parseInt(levelBox.getValue().trim()))); }
         catch (NumberFormatException e) { return 1; }
     }
 

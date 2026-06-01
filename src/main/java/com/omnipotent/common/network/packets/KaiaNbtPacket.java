@@ -135,7 +135,7 @@ public final class KaiaNbtPacket {
             enchants.remove(ench);
             LOG.info("handleEnchantment: removed {} (now {} enchants on Kaia)", text, enchants.size());
         } else {
-            enchants.put(ench, intValue);
+            enchants.put(ench, Math.min(intValue, 32767)); // Short max for NBT
             LOG.info("handleEnchantment: set {} to level {} ({} enchants on Kaia)", text, intValue, enchants.size());
         }
         EnchantmentHelper.setEnchantments(enchants, stack);

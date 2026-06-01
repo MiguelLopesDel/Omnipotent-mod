@@ -218,6 +218,15 @@ public final class KaiaUtil {
                 return true;
             }
 
+            // Fire aspect: if the Kaia has Fire Aspect, ignite the mob before killing.
+            // This triggers cooked-drop loot table conditions (entity.isOnFire() at death time).
+            // Mirrors 1.12.2 verifyFireEnchantmentAndExecute().
+            int fireAspect = kaia.getEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT);
+            if (fireAspect > 0) {
+                // setRemainingFireTicks bypasses fire-resistance checks (Kaia absolute kill)
+                living.setRemainingFireTicks(200); // 10 s — entity dies this tick, just need isOnFire()=true
+            }
+
             // Explicitly credit the kill to the player BEFORE the damage sequence.
             // Mirrors 1.12.2 killMobs() setRecentlyHit(60): guarantees lastHurtByPlayer and
             // lastHurtByMob are set even if absoluteAttackEntityFrom falls back to kill()

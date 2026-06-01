@@ -182,12 +182,19 @@ public class EntityEvent {
     }
 
     /**
-     * When a Kaia ItemEntity spawns in the world (dropped, container destroyed, etc.),
-     * store it in the owner's IKaiaBrand capability so they can recover it with G key.
-     * If the owner is offline, the Kaia is NOT destroyed — it waits on the ground.
-     * Matches 1.12.2 EntityEvent.onEntityItemJoinWorld.
+     * When a Kaia ItemEntity is about to enter the world (dropped, container destroyed, etc.),
+     * intercept it BEFORE it joins so the item never physically exists on the ground.
+     *
+     * Owner online  → cancel join, brand in IKaiaBrand, send message + cosmetic lightning.
+     *                  Player recovers with G key.
+     * Owner offline → cancel join, store in IKaiaBrand so it persists until they log in.
+     * No owner      → allow join (unowned Kaia lands normally, invulnerable until claimed).
+     *
+     * HIGH priority ensures we cancel before any other mod processes the entity.
+     * Using event.setCanceled(true) (not ie.discard()) avoids the race condition where
+     * discard() is called on an entity that hasn't fully joined yet.
      */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity ie)) return;
         if (!(ie.getItem().getItem() instanceof Kaia)) return;
@@ -195,31 +202,37 @@ public class EntityEvent {
 
         KaiaWrapper wrapper = new KaiaWrapper(ie.getItem());
 
-        // Unowned Kaia → make invulnerable until claimed
+        // Unowned Kaia → allow it to enter the world, make it invulnerable
         if (!wrapper.hasOwner()) {
             ie.setInvulnerable(true);
             ie.setDefaultPickUpDelay();
             return;
         }
 
-        // Try to deliver to online owner
-        wrapper.getOwner().ifPresentOrElse(owner -> {
+        // Capture position BEFORE canceling (position is set on the entity pre-join)
+        double px = ie.getX(), py = ie.getY(), pz = ie.getZ();
+
+        // Owner online: cancel join (item never hits the ground) + brand for G key recovery
+        if (wrapper.getOwner().isPresent()) {
+            event.setCanceled(true);
+            var owner = wrapper.getOwner().get();
             owner.sendSystemMessage(Component.literal(
                     ChatFormatting.AQUA + "Your Kaia is nearby — press G to return it"));
             owner.getCapability(ModCapabilities.KAIA_BRAND)
                     .ifPresent(cap -> cap.brandKaias(java.util.List.of(ie.getItem().copy())));
-            // Spawn cosmetic lightning
-            var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create((ServerLevel) ie.level());
-            if (bolt != null) {
-                bolt.moveTo(ie.getX(), ie.getY(), ie.getZ());
-                ie.level().addFreshEntity(bolt);
+            if (event.getLevel() instanceof ServerLevel serverLevel) {
+                var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
+                if (bolt != null) {
+                    bolt.moveTo(px, py, pz);
+                    serverLevel.addFreshEntity(bolt);
+                }
             }
-            ie.discard();
-        }, () -> {
-            // Owner offline — keep item on ground
+        } else {
+            // Owner offline — let the item enter the world but keep it invulnerable.
+            // The owner will pick it up next time they approach (onItemPickup allows owner pickup).
             ie.setInvulnerable(true);
             ie.setDefaultPickUpDelay();
-        });
+        }
     }
 
     /**

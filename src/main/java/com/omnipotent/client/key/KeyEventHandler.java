@@ -33,7 +33,14 @@ public class KeyEventHandler {
                 NetworkRegister.sendToServer(new OpenBackpackPacket());
         }
 
-        // All config keys require Kaia in MAIN hand
+        // G and Numpad2 work even without Kaia in hand (recovery keys)
+        if (ModKeybindings.RETURN_KAIA.consumeClick())
+            NetworkRegister.sendToServer(new com.omnipotent.common.network.packets.ReturnKaiaPacket());
+
+        if (ModKeybindings.GET_KAIA_BETWEEN_SAVES.consumeClick())
+            NetworkRegister.sendToServer(new KaiaNbtPacket("getKaiaBetweenSaves", false));
+
+        // All remaining keys require Kaia in MAIN hand
         if (!kaiaInMain) return;
 
         // R — open Kaia config screen
@@ -69,12 +76,5 @@ public class KeyEventHandler {
             });
         }
 
-        // G — return branded Kaias (works even without Kaia in hand)
-        if (ModKeybindings.RETURN_KAIA.consumeClick())
-            NetworkRegister.sendToServer(new com.omnipotent.common.network.packets.ReturnKaiaPacket());
-
-        // Numpad2 — recover Kaia from saves (works without Kaia in hand)
-        if (ModKeybindings.GET_KAIA_BETWEEN_SAVES.consumeClick())
-            NetworkRegister.sendToServer(new KaiaNbtPacket("getKaiaBetweenSaves", false));
     }
 }

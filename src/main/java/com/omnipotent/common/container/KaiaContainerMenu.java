@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.omnipotent.common.backpack.InventoryKaia;
 import com.omnipotent.common.item.Kaia;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -90,6 +92,9 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
         this.craftMatrix = new TransientCraftingContainer(this, 3, 3);
         this.craftResult = new ResultContainer();
+
+        // Restore craft matrix items persisted from previous session
+        loadCraftMatrix();
 
         // Craft result — slot 0, position from 1.12.2
         this.addSlot(new ResultSlot(playerInv.player, craftMatrix, craftResult, 0, 199, 105));
@@ -318,7 +323,50 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         LOGGER.info("[KaiaContainer] removed — page={}", kaiaInventory.getCurrentPageIndex());
-        kaiaInventory.saveToNBT();
-        clearContainer(player, craftMatrix);
+        if (!player.level().isClientSide) {
+            kaiaInventory.saveToNBT();
+            saveCraftMatrix();
+        }
+        // Items stay in craft matrix (persisted to NBT), no clearContainer call
+    }
+
+    // ====================================================================
+    // Craft matrix persistence
+    // ====================================================================
+
+    private static final String CRAFT_MATRIX_KEY = "CraftMatrix";
+
+    /** Save the 9 craft slots into the Kaia stack's NBT under "CraftMatrix". */
+    private void saveCraftMatrix() {
+        ListTag items = new ListTag();
+        for (int i = 0; i < craftMatrix.getContainerSize(); i++) {
+            ItemStack stack = craftMatrix.getItem(i);
+            if (!stack.isEmpty()) {
+                CompoundTag slotTag = new CompoundTag();
+                slotTag.putByte("Slot", (byte) i);
+                stack.save(slotTag);
+                items.add(slotTag);
+            }
+        }
+        CompoundTag root = kaiaStack.getOrCreateTag();
+        if (!items.isEmpty()) {
+            root.put(CRAFT_MATRIX_KEY, items);
+        } else {
+            root.remove(CRAFT_MATRIX_KEY);
+        }
+    }
+
+    /** Restore craft matrix items from NBT saved in a previous session. */
+    private void loadCraftMatrix() {
+        CompoundTag root = kaiaStack.getTag();
+        if (root == null || !root.contains(CRAFT_MATRIX_KEY, Tag.TAG_LIST)) return;
+        ListTag items = root.getList(CRAFT_MATRIX_KEY, Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag slotTag = items.getCompound(i);
+            int slot = slotTag.getByte("Slot") & 255;
+            if (slot < craftMatrix.getContainerSize()) {
+                craftMatrix.setItem(slot, ItemStack.of(slotTag));
+            }
+        }
     }
 }

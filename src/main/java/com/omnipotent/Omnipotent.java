@@ -16,6 +16,7 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -67,17 +68,14 @@ public class Omnipotent {
         // Add items to creative tabs
         modEventBus.addListener(this::addCreative);
 
+        // Client setup event (register screens after DeferredRegister resolves)
+        modEventBus.addListener(this::clientSetup);
+
         // Event handlers
         MinecraftForge.EVENT_BUS.register(new EntityEvent());
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.MiningEvent());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
-
-        // Client-only: register screens
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> net.minecraft.client.gui.screens.MenuScreens.register(
-                        ModMenuTypes.KAIA_CONTAINER.get(),
-                        com.omnipotent.client.gui.KaiaBackpackScreen::new));
 
         LOGGER.info("Omnipotent mod loaded.");
     }
@@ -86,5 +84,11 @@ public class Omnipotent {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(KAIA.get());
         }
+    }
+
+    private void clientSetup(FMLClientSetupEvent event) {
+        net.minecraft.client.gui.screens.MenuScreens.register(
+                ModMenuTypes.KAIA_CONTAINER.get(),
+                com.omnipotent.client.gui.KaiaBackpackScreen::new);
     }
 }

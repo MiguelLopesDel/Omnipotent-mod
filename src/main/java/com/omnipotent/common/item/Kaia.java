@@ -315,15 +315,10 @@ public class Kaia extends PickaxeItem {
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity target) {
         if (player.level().isClientSide) return false;
         KaiaWrapper kaia = new KaiaWrapper(stack);
-        if (!KaiaUtil.checkIfKaiaCanKill(target, player, kaia, true))
-            return false; // cancel vanilla attack knockback, but don't kill
-        boolean killAll = kaia.getBoolean(killAllEntities);
-        if (target instanceof net.minecraft.world.entity.LivingEntity living && living.getHealth() > 0) {
-            living.kill();
-        } else if (killAll) {
-            target.kill();
-        }
-        return false; // always cancel vanilla processing
+        // Return true = cancel vanilla hit; matches 1.12.2 cancelAttack logic
+        if (!KaiaUtil.checkIfKaiaCanKill(target, player, kaia, true)) return true;
+        KaiaUtil.killChoice(target, player, kaia);
+        return false; // allow vanilla swing animation; entity already killed
     }
 
     // =====================================================================

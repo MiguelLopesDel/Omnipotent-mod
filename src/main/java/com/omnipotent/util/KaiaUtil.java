@@ -148,6 +148,30 @@ public final class KaiaUtil {
     }
 
     /**
+     * Cone-shaped area kill along the player's look direction.
+     * Triggered by left-click-empty (swing in air) when rangeAttack > 5.
+     * Ported from 1.12.2 KaiaUtil.killArea().
+     */
+    public static void killArea(Player player, KaiaWrapper kaia) {
+        int range = kaia.getInteger(NbtNumberValues.rangeAttack);
+        if (range <= 5) return;
+
+        List<Entity> entities = new java.util.ArrayList<>();
+        double slope = 0.1;
+        var lookVec = player.getLookAngle().normalize();
+
+        for (int dist = 0; dist <= range; dist += 2) {
+            AABB bb = player.getBoundingBox()
+                    .inflate(slope * dist + 2.0, slope * dist + 0.25, slope * dist + 2.0)
+                    .move(lookVec.x * dist, lookVec.y * dist, lookVec.z * dist);
+            entities.addAll(player.level().getEntities(player, bb));
+        }
+
+        filterEntities(entities, player, kaia);
+        entities.forEach(e -> killChoice(e, player, kaia));
+    }
+
+    /**
      * Per-tick auto-kill in rangeAutoKill radius when autoKill flag is set.
      */
     public static void killInAreaConstantly(Player player, KaiaWrapper kaia) {

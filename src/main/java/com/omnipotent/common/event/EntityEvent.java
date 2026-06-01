@@ -173,35 +173,90 @@ public class EntityEvent {
     // OWNER PROTECTION — pickup + join + returnKaia
     // ========================================================================
 
+    // ========================================================================
+    // KAIA DROP INTERCEPT — ItemTossEvent fires BEFORE addFreshEntity in ForgeHooks.
+    // ========================================================================
+
+    /**
+     * Intercept Kaia drops at the ItemTossEvent level (fires in ForgeHooks.onPlayerTossEvent
+     * BEFORE addFreshEntity is called). If we wait for EntityJoinLevelEvent, the entity
+     * is already in the world queue.
+     *
+     * Owner online  → cancel event, brand Kaia, send message + lightning.
+     * No owner      → never happens (Kaia always has an owner after first tick).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public void onItemToss(ItemTossEvent event) {
+        if (!(event.getEntity().getItem().getItem() instanceof Kaia)) return;
+        if (event.getPlayer().level().isClientSide()) return;
+
+        ItemStack stack = event.getEntity().getItem();
+        KaiaWrapper wrapper = new KaiaWrapper(stack);
+        Player player = event.getPlayer();
+
+        LOG.warn("[KaiaDrop] ItemTossEvent — player='{}' hasOwner={} ownerName='{}'",
+                player.getGameProfile().getName(),
+                wrapper.hasOwner(),
+                wrapper.hasOwner() ? wrapper.getNbt().getString("ownerName") : "N/A");
+
+        if (!wrapper.isOwner(player)) {
+            LOG.warn("[KaiaDrop] Player '{}' is NOT owner → letting toss proceed (Kaia enters world)", player.getGameProfile().getName());
+            event.getEntity().setInvulnerable(true);
+            event.getEntity().setDefaultPickUpDelay();
+            return;
+        }
+
+        // Owner dropped their own Kaia — cancel toss, brand for G-key recovery
+        event.setCanceled(true);
+        LOG.warn("[KaiaDrop] ItemTossEvent CANCELED — branding for G-key recovery");
+
+        player.sendSystemMessage(Component.literal(
+                ChatFormatting.AQUA + "Your Kaia is nearby — press G to return it"));
+        player.getCapability(ModCapabilities.KAIA_BRAND).ifPresent(cap -> {
+            cap.brandKaias(java.util.List.of(stack.copy()));
+            LOG.warn("[KaiaDrop] Branded — brand list size={}", cap.peekKaias().size());
+        });
+
+        // Spawn cosmetic lightning at drop position
+        if (player.level() instanceof ServerLevel serverLevel) {
+            var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
+            if (bolt != null) {
+                bolt.moveTo(event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ());
+                serverLevel.addFreshEntity(bolt);
+            }
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        LOG.warn("[KaiaDrop] EntityJoinLevelEvent RAW — entityClass={} canceled={} levelSide={}", event.getEntity().getClass().getSimpleName(), event.isCanceled(), event.getLevel().isClientSide());
         if (!(event.getEntity() instanceof ItemEntity ie)) return;
         if (!(ie.getItem().getItem() instanceof Kaia)) return;
         if (event.getLevel().isClientSide()) return;
 
-        LOG.info("[KaiaDrop] EntityJoinLevelEvent fired — side=SERVER pos=({},{},{}) alreadyCanceled={}",
+        LOG.warn("[KaiaDrop] EntityJoinLevelEvent fired — side=SERVER pos=({},{},{}) alreadyCanceled={}",
                 (int)ie.getX(), (int)ie.getY(), (int)ie.getZ(), event.isCanceled());
 
         KaiaWrapper wrapper = new KaiaWrapper(ie.getItem());
         boolean hasOwner = wrapper.hasOwner();
-        LOG.info("[KaiaDrop] hasOwner={} ownerID='{}' ownerName='{}'",
+        LOG.warn("[KaiaDrop] hasOwner={} ownerID='{}' ownerName='{}'",
                 hasOwner,
                 wrapper.getNbt().getString("ownerID"),
                 wrapper.getNbt().getString("ownerName"));
 
         if (!hasOwner) {
-            LOG.info("[KaiaDrop] No owner → item enters world (invulnerable)");
+            LOG.warn("[KaiaDrop] No owner → item enters world (invulnerable)");
             ie.setInvulnerable(true);
             ie.setDefaultPickUpDelay();
             return;
         }
 
         Optional<net.minecraft.world.entity.player.Player> ownerOpt = wrapper.getOwner();
-        LOG.info("[KaiaDrop] getOwner() present={}", ownerOpt.isPresent());
+        LOG.warn("[KaiaDrop] getOwner() present={}", ownerOpt.isPresent());
 
         if (ownerOpt.isPresent()) {
             event.setCanceled(true);
-            LOG.info("[KaiaDrop] Event CANCELED — branding Kaia for owner '{}'", ownerOpt.get().getName().getString());
+            LOG.warn("[KaiaDrop] Event CANCELED — branding Kaia for owner '{}'", ownerOpt.get().getName().getString());
 
             double px = ie.getX(), py = ie.getY(), pz = ie.getZ();
             var owner = ownerOpt.get();
@@ -210,7 +265,7 @@ public class EntityEvent {
             owner.getCapability(ModCapabilities.KAIA_BRAND)
                     .ifPresent(cap -> {
                         cap.brandKaias(java.util.List.of(ie.getItem().copy()));
-                        LOG.info("[KaiaDrop] Branded — brand list size now={}", cap.peekKaias().size());
+                        LOG.warn("[KaiaDrop] Branded — brand list size now={}", cap.peekKaias().size());
                     });
             if (event.getLevel() instanceof ServerLevel serverLevel) {
                 var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);

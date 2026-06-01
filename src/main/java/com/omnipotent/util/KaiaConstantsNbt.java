@@ -1,22 +1,25 @@
 package com.omnipotent.util;
 
+/**
+ * NBT key constants for Kaia, ported from 1.12.2.
+ */
 public class KaiaConstantsNbt {
 
-    //String values
+    // Owner
     public static final String ownerName = "ownerName";
     public static final String ownerID = "ownerID";
 
-    //list values
-
+    // Lists
     public static final String playersDontKill = "playersdontkill";
     public static final String entitiesCantKill = "entitiescantkill";
     public static final String effectsBlockeds = "effectsBlocked";
     public static final String bannedGuis = "bannedGuis";
     public static final String bannedItems = "bannedItems";
-    //NBTTagIntArray
+
+    // Arrays
     public static final String listOfCoordenatesKaia = "listOfCoordenatesKaia";
 
-    //other values
+    // Misc
     public static final String kaiaEnchant = "enchantKaia";
     public static final String kaiaBlockSpectator = "kaiablockspectator";
     public static final String kaiaBlockCreative = "kaiablockcreative";

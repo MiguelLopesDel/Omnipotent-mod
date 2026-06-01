@@ -1,0 +1,447 @@
+package com.omnipotent.common.item;
+
+import com.mojang.logging.LogUtils;
+import com.omnipotent.common.backpack.InventoryKaia;
+import com.omnipotent.constant.NbtBooleanValues;
+import com.omnipotent.constant.NbtNumberValues;
+import com.omnipotent.constant.NbtStringValues;
+import com.omnipotent.util.KaiaConstantsNbt;
+import com.omnipotent.util.KaiaUtil;
+import com.omnipotent.util.KaiaWrapper;
+import com.omnipotent.util.UtilityHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.Logger;
+
+import javax.annotation.Nullable;
+import java.util.*;
+
+import static com.omnipotent.constant.NbtBooleanValues.*;
+import static com.omnipotent.constant.NbtNumberValues.*;
+import static com.omnipotent.util.KaiaConstantsNbt.*;
+
+/**
+ * Kaia — the supreme power item of the Omnipotent mod.
+ *
+ * Port from 1.12.2. All NBT access goes through {@link KaiaWrapper}.
+ */
+public class Kaia extends PickaxeItem {
+
+    public static final String NAME = "kaia";
+    public static final OmnipotentTier TIER = new OmnipotentTier();
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private static final int REPAIR_COST = 1_000_000_000;
+
+    public Kaia() {
+        super(TIER, 0, -2.4f, new Properties()
+                .rarity(Rarity.EPIC)
+                .fireResistant()
+                .setNoRepair());
+    }
+
+    // =====================================================================
+    // INVENTORY TICK
+    // =====================================================================
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide || !(entity instanceof Player player)) return;
+
+        KaiaWrapper wrapper = new KaiaWrapper(stack);
+
+        nbtManager(wrapper, entity);
+
+        if (!wrapper.isOwner(player)) {
+            ejectFromNonOwner(stack, level, player, wrapper);
+            return;
+        }
+
+        energyManager(wrapper, player);
+        manaManager(wrapper, player);
+        moveAllItemsToPlayer(wrapper, player);
+        managerPotion(wrapper, player);
+        customNameManager(wrapper, player);
+        KaiaUtil.killInAreaConstantly(player, wrapper);
+    }
+
+    // =====================================================================
+    // NBT INITIALIZATION
+    // =====================================================================
+
+    private static void nbtManager(KaiaWrapper w, Entity entity) {
+        CompoundTag tag = w.getNbt();
+
+        // Identity UUID
+        if (!tag.hasUUID("identify"))
+            tag.putUUID("identify", UUID.randomUUID());
+
+        // Boolean flags — all false by default except killFriendEntities
+        for (NbtBooleanValues flag : NbtBooleanValues.values()) {
+            if (!tag.contains(flag.getValue())) {
+                boolean defaultValue = flag == killFriendEntities;
+                tag.putBoolean(flag.getValue(), defaultValue);
+            }
+        }
+
+        // Integer defaults
+        checkAndSetInt(tag, blockBreakArea.getValue(), 1);
+        checkAndSetInt(tag, rangeAttack.getValue(), 1);
+        checkAndSetIntMin(tag, blockReachDistance.getValue(), 5, 1);
+        setIfMissing(tag, rangeAutoKill.getValue(), 0);
+        setIfMissing(tag, chargeEnergyInBlocksAround.getValue(), 0);
+        setIfMissing(tag, chargeManaInBlocksAround.getValue(), 0);
+        setIfMissing(tag, teleportAllItemsToBackpack.getValue(), 0);
+        setIfMissing(tag, optionOfColor.getValue(), 0);
+        if (tag.getInt(maxCountSlot.getValue()) < 1)
+            tag.putInt(maxCountSlot.getValue(), 200_000_000);
+        int color = tag.getInt(optionOfColor.getValue());
+        if (color < 0 || color > 3)
+            tag.putInt(optionOfColor.getValue(), 0);
+
+        // Lists
+        if (!tag.contains(playersDontKill)) tag.put(playersDontKill, new ListTag());
+        if (!tag.contains(entitiesCantKill)) tag.put(entitiesCantKill, new ListTag());
+        if (!tag.contains(effectsBlockeds)) tag.put(effectsBlockeds, new ListTag());
+        if (!tag.contains(bannedGuis)) tag.put(bannedGuis, new ListTag());
+        if (!tag.contains(bannedItems)) tag.put(bannedItems, new ListTag());
+
+        // Coordinates
+        if (!tag.contains(listOfCoordenatesKaia))
+            tag.putIntArray(listOfCoordenatesKaia, new int[]{0, 300, 0});
+
+        // Custom player name
+        if (!tag.contains(NbtStringValues.customPlayerName.getValue()))
+            tag.putString(NbtStringValues.customPlayerName.getValue(), "");
+
+        // Repair cost
+        if (!tag.contains("RepairCost") || tag.getInt("RepairCost") != REPAIR_COST)
+            tag.putInt("RepairCost", REPAIR_COST);
+
+        // Owner — claimed on first tick
+        w.createOwnerIfNecessary(entity);
+    }
+
+    private static void checkAndSetInt(CompoundTag tag, String key, int minValue) {
+        if (!tag.contains(key) || tag.getInt(key) < minValue)
+            tag.putInt(key, minValue);
+    }
+
+    private static void checkAndSetIntMin(CompoundTag tag, String key, int defaultValue, int min) {
+        if (!tag.contains(key) || tag.getInt(key) < min)
+            tag.putInt(key, defaultValue);
+    }
+
+    private static void setIfMissing(CompoundTag tag, String key, int value) {
+        if (!tag.contains(key)) tag.putInt(key, value);
+    }
+
+    // =====================================================================
+    // OWNER VALIDATION
+    // =====================================================================
+
+    private void ejectFromNonOwner(ItemStack stack, Level level, Player player, KaiaWrapper wrapper) {
+        CompoundTag tag = wrapper.getNbt();
+        tag.putBoolean("noowner", true);
+        var copy = stack.copy();
+        stack.setCount(0);
+        level.addFreshEntity(new ItemEntity(level,
+                player.getX(), player.getY() + 5, player.getZ(), copy));
+    }
+
+    // =====================================================================
+    // ENERGY MANAGEMENT
+    // =====================================================================
+
+    private void energyManager(KaiaWrapper wrapper, Player player) {
+        if (wrapper.getBoolean(chargeEnergyItemsInInventory))
+            chargeEnergyItems(player);
+
+        int range = wrapper.getInteger(chargeEnergyInBlocksAround);
+        if (range > 1)
+            chargeEnergyInBlocksAround(player, range);
+    }
+
+    private void chargeEnergyItems(Player player) {
+        for (var item : player.getInventory().items) {
+            item.getCapability(ForgeCapabilities.ENERGY).ifPresent(cap -> {
+                if (cap.canReceive())
+                    cap.receiveEnergy(cap.getMaxEnergyStored() - cap.getEnergyStored(), false);
+            });
+        }
+    }
+
+    private void chargeEnergyInBlocksAround(Player player, int range) {
+        BlockPos center = player.blockPosition();
+        Level level = player.level();
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-range, -range, -range),
+                center.offset(range, range, range))) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be == null) continue;
+            be.getCapability(ForgeCapabilities.ENERGY).ifPresent(cap -> {
+                int missing = cap.getMaxEnergyStored() - cap.getEnergyStored();
+                if (missing > 0) cap.receiveEnergy(missing, false);
+            });
+        }
+    }
+
+    // =====================================================================
+    // MANA MANAGEMENT (Botania stub)
+    // =====================================================================
+
+    private void manaManager(KaiaWrapper wrapper, Player player) {
+        // TODO: Botania 1.20.1 API — IManaItem / IManaReceiver
+        // if (wrapper.getBoolean(chargeManaItemsInInventory)) chargeManaInInventory(player);
+        // int range = wrapper.getInteger(chargeManaInBlocksAround);
+        // if (range > 1) chargeManaInAroundBlocks(player, range);
+    }
+
+    // =====================================================================
+    // ITEM COLLECTION
+    // =====================================================================
+
+    private void moveAllItemsToPlayer(KaiaWrapper wrapper, Player player) {
+        int range = wrapper.getInteger(teleportAllItemsToBackpack);
+        if (range <= 0) return;
+
+        List<ItemEntity> nearby = player.level().getEntitiesOfClass(ItemEntity.class,
+                new AABB(player.blockPosition()).inflate(range));
+
+        for (ItemEntity ie : nearby) {
+            ItemStack drop = ie.getItem().copy();
+            if (!player.getInventory().add(drop))
+                player.drop(drop, false);
+            ie.discard();
+        }
+    }
+
+    // =====================================================================
+    // POTION MANAGEMENT
+    // =====================================================================
+
+    private static void managerPotion(KaiaWrapper wrapper, Player player) {
+        List<String> blocked = wrapper.getStringList(effectsBlockeds);
+        if (blocked.isEmpty()) return;
+        Set<String> blockedSet = new HashSet<>(blocked);
+
+        player.getActiveEffects().removeIf(instance -> {
+            var key = ForgeRegistries.MOB_EFFECTS.getKey(instance.getEffect());
+            return key != null && blockedSet.contains(key.toString());
+        });
+    }
+
+    // =====================================================================
+    // CUSTOM NAME
+    // =====================================================================
+
+    private static void customNameManager(KaiaWrapper wrapper, Player player) {
+        if (wrapper.getBoolean(activeCustomPlayerName)) {
+            String name = wrapper.getString(NbtStringValues.customPlayerName);
+            if (!name.isEmpty()) {
+                player.setCustomName(Component.literal(name));
+                player.setCustomNameVisible(true);
+            }
+        } else {
+            player.setCustomName(null);
+        }
+    }
+
+    // =====================================================================
+    // DISPLAY
+    // =====================================================================
+
+    @Override
+    public Component getName(ItemStack stack) {
+        String base = super.getName(stack).getString();
+        return UtilityHelper.coloringRainbow(base, 50);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        if (stack.hasTag()) {
+            CompoundTag tag = stack.getTag();
+            if (tag.contains(ownerName))
+                tooltip.add(Component.literal(tag.getString(ownerName))
+                        .withStyle(ChatFormatting.GOLD));
+        }
+        tooltip.add(Component.translatable("kaia.damage").withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.translatable("kaia.speed").withStyle(ChatFormatting.DARK_PURPLE));
+    }
+
+    // =====================================================================
+    // RIGHT-CLICK (sneak = area kill, normal = XP orb)
+    // =====================================================================
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) return InteractionResultHolder.success(stack);
+
+        KaiaWrapper wrapper = new KaiaWrapper(stack);
+
+        if (player.isShiftKeyDown()) {
+            int range = Math.max(1, wrapper.getInteger(rangeAttack));
+            List<Entity> entities = KaiaUtil.getEntitiesInArea(level, player.blockPosition(), range);
+            KaiaUtil.filterEntities(entities, player, wrapper);
+            int killed = 0;
+            for (Entity e : entities) {
+                if (KaiaUtil.killChoice(e, player, wrapper)) killed++;
+            }
+            player.displayClientMessage(
+                    Component.literal(killed + " Entities Killed").withStyle(ChatFormatting.DARK_RED), false);
+        } else {
+            level.addFreshEntity(new ExperienceOrb(level,
+                    player.getX(), player.getY(), player.getZ(), Integer.MAX_VALUE / 10000));
+        }
+        return InteractionResultHolder.success(stack);
+    }
+
+    // =====================================================================
+    // LEFT-CLICK ENTITY (direct attack — instant kill with kill rules)
+    // =====================================================================
+
+    @Override
+    public boolean onLeftClickEntity(ItemStack stack, Player player, Entity target) {
+        if (player.level().isClientSide) return false;
+        KaiaWrapper kaia = new KaiaWrapper(stack);
+        if (!KaiaUtil.checkIfKaiaCanKill(target, player, kaia, true))
+            return false; // cancel vanilla attack knockback, but don't kill
+        boolean killAll = kaia.getBoolean(killAllEntities);
+        if (target instanceof net.minecraft.world.entity.LivingEntity living && living.getHealth() > 0) {
+            living.kill();
+        } else if (killAll) {
+            target.kill();
+        }
+        return false; // always cancel vanilla processing
+    }
+
+    // =====================================================================
+    // DAMAGE (indestructible)
+    // =====================================================================
+
+    @Override
+    public void setDamage(ItemStack stack, int damage) {
+        super.setDamage(stack, 0);
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return false;
+    }
+
+    // =====================================================================
+    // DROP & ENTITY ITEM
+    // =====================================================================
+
+    @Override
+    public boolean onDroppedByPlayer(ItemStack item, Player player) {
+        return false;
+    }
+
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        if (!entity.level().isClientSide && entity.blockPosition().getY() < -5) {
+            entity.setPos(entity.getX(), 150, entity.getZ());
+            entity.level().players().forEach(p ->
+                    p.displayClientMessage(
+                            Component.translatable("kaia.message.void").withStyle(ChatFormatting.DARK_RED), false));
+        }
+        return super.onEntityItemUpdate(stack, entity);
+    }
+
+    // =====================================================================
+    // BACKPACK CAPABILITY
+    // =====================================================================
+
+    @Override
+    public @Nullable ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+        return new KaiaBackpackProvider(stack);
+    }
+
+    /**
+     * Exposes the 81-slot multi-page backpack as an IItemHandler capability.
+     */
+    private static class KaiaBackpackProvider implements ICapabilityProvider {
+        private final ItemStack stack;
+        private final LazyOptional<IItemHandler> handler;
+
+        KaiaBackpackProvider(ItemStack stack) {
+            this.stack = stack;
+            this.handler = LazyOptional.of(() -> new KaiaItemHandler(stack));
+        }
+
+        @Override
+        public <T> LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap,
+                                                   @Nullable Direction side) {
+            if (cap == ForgeCapabilities.ITEM_HANDLER)
+                return handler.cast();
+            return LazyOptional.empty();
+        }
+    }
+
+    /**
+     * IItemHandler backed by InventoryKaia NBT storage.
+     */
+    private static class KaiaItemHandler extends ItemStackHandler {
+        private final ItemStack kaiaStack;
+
+        KaiaItemHandler(ItemStack stack) {
+            super(81);
+            this.kaiaStack = stack;
+        }
+
+        @Override
+        public void onContentsChanged(int slot) {
+            // Sync to NBT
+            CompoundTag root = kaiaStack.getOrCreateTag();
+            CompoundTag pagesTag = root.getCompound("Pages");
+            pagesTag.putInt("CurPage", 0);
+            root.put("Pages", pagesTag);
+        }
+    }
+
+    // =====================================================================
+    // MISC
+    // =====================================================================
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged;
+    }
+
+    // =====================================================================
+    // TIER
+    // =====================================================================
+
+    public static class OmnipotentTier implements Tier {
+        @Override public int getUses() { return -1; }
+        @Override public float getSpeed() { return 50.0f; }
+        @Override public float getAttackDamageBonus() { return 9998.0f; }
+        @Override public int getLevel() { return Integer.MAX_VALUE; }
+        @Override public int getEnchantmentValue() { return 100; }
+        @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
+    }
+}

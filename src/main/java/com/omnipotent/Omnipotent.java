@@ -1,67 +1,82 @@
 package com.omnipotent;
 
-import com.omnipotent.common.CommonProxy;
-import com.omnipotent.common.command.CommandOmni;
-import com.omnipotent.common.entity.CustomLightningBolt;
+import com.mojang.logging.LogUtils;
 import com.omnipotent.common.entity.KaiaEntity;
-import com.omnipotent.util.ModLogger;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.DimensionType;
-import net.minecraftforge.event.RegistryEvent;
+import com.omnipotent.common.event.EntityEvent;
+import com.omnipotent.common.item.Kaia;
+import com.omnipotent.common.network.NetworkRegister;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.Mod.EventHandler;
-import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.EntityEntry;
-import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import org.slf4j.Logger;
 
-@Mod(modid = Omnipotent.MODID, name = Omnipotent.NAME, version = Omnipotent.VERSION, useMetadata = true)
-@Mod.EventBusSubscriber
+@Mod(Omnipotent.MODID)
 public class Omnipotent {
     public static final String MODID = "omnipotent";
     public static final String NAME = "Omnipotent Mod";
-    public static final String VERSION = "1.3.5-beta.1";
-    public static final OmnipotentTab omnipotentTab = new OmnipotentTab("Omnipotent mod");
-    public static final ResourceLocation KAIACAP = new ResourceLocation(MODID, "kaiabrand");
-    public static final ResourceLocation BLOCK_MODES_OF_PLAYER = new ResourceLocation(MODID, "blockmodesplayer");
-    public static final ResourceLocation ANTIENTITYWORLD = new ResourceLocation(MODID, "antityentityworld");
-    public static final ResourceLocation ENTITIESUNBANNABLE = new ResourceLocation(MODID, "entitiesunbannable");
-    public static final boolean NETHER_TYPE = false;
-    public static ModLogger log;
+    public static final Logger LOGGER = LogUtils.getLogger();
 
+    // === Registries ===
 
-    @Mod.Instance(Omnipotent.MODID)
-    public static Omnipotent instance;
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
 
-    @SidedProxy(clientSide = "com.omnipotent.client.ClientProxy", serverSide = "com.omnipotent.common.CommonProxy")
-    public static CommonProxy proxy;
-    public static int DIMID = 2832783;
-    public static DimensionType dimensionType;
-    private static int id = 0;
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MODID);
 
-    @EventHandler
-    public void preInit(FMLPreInitializationEvent event) {
-        proxy.preInit(event);
+    // === Items ===
+
+    public static final RegistryObject<Item> KAIA =
+            ITEMS.register("kaia", Kaia::new);
+
+    // === Entities ===
+
+    public static final RegistryObject<EntityType<KaiaEntity>> KAIA_ENTITY =
+            ENTITY_TYPES.register("kaia",
+                    () -> EntityType.Builder.<KaiaEntity>of(KaiaEntity::new, MobCategory.MISC)
+                            .sized(0.6f, 0.8f)
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("kaia"));
+
+    // === Constructor ===
+
+    public Omnipotent() {
+        LOGGER.info("Omnipotent mod loading...");
+
+        IEventBus modEventBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+
+        ITEMS.register(modEventBus);
+        ENTITY_TYPES.register(modEventBus);
+
+        // Network channel
+        NetworkRegister.register();
+
+        // Add items to creative tabs
+        modEventBus.addListener(this::addCreative);
+
+        // Event handlers
+        MinecraftForge.EVENT_BUS.register(new EntityEvent());
+        MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.MiningEvent());
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
+
+        LOGGER.info("Omnipotent mod loaded.");
     }
 
-    @EventHandler
-    public void init(FMLInitializationEvent event) {
-        proxy.init(event);
-    }
-
-    @SubscribeEvent
-    public void entityRegister(RegistryEvent.Register<EntityEntry> event) {
-        EntityEntryBuilder<Entity> entity = EntityEntryBuilder.create().entity(KaiaEntity.class).id("kaia", ++id).name("kaia").tracker(256, 1, true);
-        EntityEntryBuilder<Entity> entity2 = EntityEntryBuilder.create().entity(CustomLightningBolt.class).id("customligth", ++id).name("custom").tracker(64, 1, true);
-        event.getRegistry().registerAll(entity.build(), entity2.build());
-    }
-
-    @EventHandler
-    public void ServerStarting(FMLServerStartingEvent event) {
-        event.registerServerCommand(new CommandOmni());
+    private void addCreative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(KAIA.get());
+        }
     }
 }

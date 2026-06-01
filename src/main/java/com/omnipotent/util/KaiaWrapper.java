@@ -1,297 +1,244 @@
 package com.omnipotent.util;
 
-import com.omnipotent.common.specialgui.IContainer;
-import com.omnipotent.common.specialgui.InventoryKaia;
-import com.omnipotent.common.tool.Kaia;
+import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.constant.NbtNumberValues;
 import com.omnipotent.constant.NbtStringValues;
-import lombok.NonNull;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
-import net.minecraft.util.NonNullList;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-
-import javax.annotation.Nonnull;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 import java.util.*;
 
-import static com.omnipotent.Omnipotent.log;
 import static com.omnipotent.util.KaiaConstantsNbt.*;
-import static com.omnipotent.util.NbtListUtil.divisionUUIDAndName;
 
+/**
+ * Wrapper around the Kaia ItemStack that provides typed access to all NBT data.
+ * Ported from 1.12.2 — replaces direct CompoundTag manipulation in Kaia.java.
+ */
 public final class KaiaWrapper {
 
-    @Nonnull
     private final ItemStack kaia;
-    @Nonnull
-    private final NBTTagCompound nbt;
+    private final CompoundTag nbt;
 
-    public static OptionalMod<KaiaWrapper> wrapIfKaia(ItemStack kaia) {
-        return OptionalMod.ofNullable(kaia.getItem() instanceof Kaia ? new KaiaWrapper(kaia) : null);
+    // --- Factory ---
+
+    public static Optional<KaiaWrapper> wrapIfKaia(ItemStack stack) {
+        return stack.getItem() instanceof Kaia ? Optional.of(new KaiaWrapper(stack)) : Optional.empty();
     }
 
     public KaiaWrapper(ItemStack stack) {
+        if (!(stack.getItem() instanceof Kaia))
+            throw new IllegalArgumentException("ItemStack is not a Kaia");
         this.kaia = stack;
-        setTagCompound(stack);
-        this.nbt = stack.getTagCompound();
+        if (!stack.hasTag()) stack.setTag(new CompoundTag());
+        this.nbt = stack.getOrCreateTag();
         fixOwnerIfNecessary();
     }
 
     private void fixOwnerIfNecessary() {
         try {
-            if (this.nbt.hasKey(ownerID))
-                UUID.fromString(this.nbt.getString(ownerID));
-        } catch (Exception e) {
-            this.nbt.removeTag(ownerID);
-            this.nbt.removeTag(ownerName);
+            if (nbt.contains(ownerID))
+                UUID.fromString(nbt.getString(ownerID));
+        } catch (IllegalArgumentException e) {
+            nbt.remove(ownerID);
+            nbt.remove(ownerName);
         }
     }
 
-    private static void setTagCompound(ItemStack stack) {
-        if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
-    }
-
-    /**
-     * Verifica se o jogador fornecido é o dono da Kaia.
-     * <p>
-     * A Kaia é considerada sem um dono registrado se o UUID registrado ou o nome registrado estiverem vazios
-     * ou inválidos. Caso contrário, a Kaia tem um dono registrado e a verificação é realizada.
-     * <p>
-     * Se a Kaia não tiver dono ou se o nome e o UUID registrados na Kaia coincidirem com o nome e o UUID do
-     * jogador fornecido, o método retornará {@code true}. Caso contrário, retornará {@code false}.
-     *
-     * @param player O jogador a ser verificado como possível dono da Kaia.
-     * @return {@code true} se o jogador for o dono da Kaia ou se a Kaia não tiver dono registrado;
-     * {@code false} caso contrário.
-     */
-    public boolean isOwner(@Nonnull EntityPlayer player) {
-        return !hasOwner() || (this.nbt.getString(ownerName).equals(player.getName()) && this.nbt.getString(ownerID).equals(player.getUniqueID().toString()));
-    }
+    // --- Owner ---
 
     public boolean hasOwner() {
         return getOwnerUUID().isPresent() && getOwnerName().isPresent();
     }
 
-    public void createOwnerIfNecessary(@NonNull Entity entityIn) {
-        if (!nbt.hasKey(ownerName))
-            nbt.setString(ownerName, entityIn.getName());
-        if (!nbt.hasKey(ownerID))
-            nbt.setString(ownerID, entityIn.getUniqueID().toString());
+    public boolean isOwner(Player player) {
+        if (!hasOwner()) return true;
+        return nbt.getString(ownerName).equals(player.getName().getString())
+                && nbt.getString(ownerID).equals(player.getUUID().toString());
     }
 
-    public OptionalMod<EntityPlayer> getOwner() {
-        return getOwnerUUID().flatMap(uuid -> OptionalMod.ofNullable(FMLCommonHandler.instance()
-                        .getMinecraftServerInstance().getPlayerList().getPlayerByUUID(uuid)))
-                .filter(player -> getOwnerName().map(name -> name.equals(player.getName())).orElse(false)).map(p -> p);
+    public void createOwnerIfNecessary(Entity entity) {
+        if (!nbt.contains(ownerName))
+            nbt.putString(ownerName, entity.getName().getString());
+        if (!nbt.contains(ownerID))
+            nbt.putString(ownerID, entity.getUUID().toString());
     }
 
-    public OptionalMod<UUID> getOwnerUUID() {
+    public Optional<UUID> getOwnerUUID() {
         try {
-            return OptionalMod.of(UUID.fromString(this.nbt.getString(ownerID)));
+            String raw = nbt.getString(ownerID);
+            return raw.isEmpty() ? Optional.empty() : Optional.of(UUID.fromString(raw));
         } catch (IllegalArgumentException e) {
-            log.error("UUID in kaia is invalid", e);
-            return OptionalMod.empty();
+            return Optional.empty();
         }
     }
 
-    public OptionalMod<String> getOwnerName() {
-        String name = this.nbt.getString(ownerName);
-        return OptionalMod.ofNullable(name.isEmpty() ? null : name);
+    public Optional<String> getOwnerName() {
+        String name = nbt.getString(ownerName);
+        return name.isEmpty() ? Optional.empty() : Optional.of(name);
     }
 
-    public UUID getIdentify() {
-        return this.nbt.getUniqueId("identify");
+    public Optional<Player> getOwner() {
+        return getOwnerUUID().flatMap(uuid -> {
+            MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return Optional.empty();
+            Player player = server.getPlayerList().getPlayer(uuid);
+            if (player == null) return Optional.empty();
+            return getOwnerName()
+                    .filter(name -> name.equals(player.getName().getString()))
+                    .map(name -> player);
+        });
     }
+
+    // --- Boolean flags ---
 
     public boolean getBoolean(NbtBooleanValues bool) {
-        return this.nbt.getBoolean(bool.getValue());
+        return nbt.getBoolean(bool.getValue());
     }
 
+    public void setBoolean(NbtBooleanValues bool, boolean value) {
+        nbt.putBoolean(bool.getValue(), value);
+    }
+
+    public void setBoolean(String key, boolean value) {
+        nbt.putBoolean(key, value);
+    }
+
+    // --- Integer values ---
+
     public int getInteger(NbtNumberValues number) {
-        return this.nbt.getInteger(number.getValue());
+        return nbt.getInt(number.getValue());
+    }
+
+    public void setInteger(NbtNumberValues number, int value) {
+        nbt.putInt(number.getValue(), value);
+    }
+
+    public void setInteger(String key, int value) {
+        nbt.putInt(key, value);
+    }
+
+    // --- String values ---
+
+    public String getString(NbtStringValues key) {
+        return nbt.getString(key.getValue());
+    }
+
+    public void setString(String key, String value) {
+        nbt.putString(key, value);
+    }
+
+    // --- Enchantments ---
+
+    public Map<Enchantment, Integer> getEnchantments() {
+        return EnchantmentHelper.getEnchantments(kaia);
+    }
+
+    public void setEnchantments(Map<Enchantment, Integer> enchantments) {
+        EnchantmentHelper.setEnchantments(enchantments, kaia);
     }
 
     public int getEnchantmentLevel(Enchantment enchantment) {
-        return EnchantmentHelper.getEnchantmentLevel(enchantment, this.kaia);
+        return EnchantmentHelper.getItemEnchantmentLevel(enchantment, kaia);
     }
 
-    public String getString(NbtStringValues key) {
-        return this.nbt.getString(key.getValue());
+    // --- String lists ---
+
+    public List<String> getStringList(String key) {
+        List<String> result = new ArrayList<>();
+        ListTag list = nbt.getList(key, Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++)
+            result.add(list.getString(i));
+        return result;
     }
 
-    public List<String> getStringList(String effectsBlockeds) {
-        ArrayList<String> nbts = new ArrayList<>();
-        this.nbt.getTagList(effectsBlockeds, 8).forEach(nbtElement -> nbts.add(((NBTTagString) nbtElement).getString()));
-        return nbts;
-    }
-
-    public List<NBTBase> playersNotToKill() {
-        ArrayList<NBTBase> nbts = new ArrayList<>();
-        this.nbt.getTagList(playersDontKill, 8).forEach(nbts::add);
-        return nbts;
-    }
-
-    public boolean playerIsProtected(String uuid) {
-        for (NBTBase tagString : this.nbt.getTagList(playersDontKill, 8)) {
-            if (((NBTTagString) tagString).getString().split(divisionUUIDAndName)[0].contains(uuid)) {
-                return true;
-            }
+    public boolean listContainsElement(String key, String value) {
+        ListTag list = nbt.getList(key, Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getString(i).equals(value)) return true;
         }
         return false;
     }
 
-    public Map<Enchantment, Integer> getEnchantments() {
-        return EnchantmentHelper.getEnchantments(this.kaia);
+    public void addInList(String key, String value) {
+        if (!listContainsElement(key, value)) {
+            ListTag list = nbt.getList(key, Tag.TAG_STRING);
+            list.add(StringTag.valueOf(value));
+            nbt.put(key, list);
+        }
     }
 
-    public void setString(String key, String text) {
-        this.nbt.setString(key, text);
-    }
-
-    public void setBoolean(String key, boolean booleanValue) {
-        this.nbt.setBoolean(key, booleanValue);
-    }
-
-    public void setInteger(String key, int intValue) {
-        this.nbt.setInteger(key, intValue);
-    }
-
-    public void setEnchantments(Map<Enchantment, Integer> enchantments) {
-        EnchantmentHelper.setEnchantments(enchantments, this.kaia);
-    }
-
-    public void addInList(String key, NBTTagString nbtTagString) {
-        this.nbt.getTagList(key, 8).appendTag(nbtTagString);
-    }
-
-    public void removeInList(String listKey, String text) {
-        NBTTagList tagList = this.nbt.getTagList(listKey, 8);
-        for (int i = 0; i < tagList.tagCount(); i++) {
-            if (((NBTTagString) tagList.get(i)).getString().equals(text)) {
-                tagList.removeTag(i);
+    public void removeFromList(String key, String value) {
+        ListTag list = nbt.getList(key, Tag.TAG_STRING);
+        for (int i = 0; i < list.size(); i++) {
+            if (list.getString(i).equals(value)) {
+                list.remove(i);
                 return;
             }
         }
     }
 
-    public List<NBTBase> getList(String effectsBlockeds, int i) {
-        ArrayList<NBTBase> nbts = new ArrayList<>();
-        this.nbt.getTagList(effectsBlockeds, i).forEach(nbts::add);
-        return nbts;
+    // --- Player protect list ---
+
+    public List<String> playersNotToKill() {
+        return getStringList(playersDontKill);
     }
 
-    public void addItemStacksInInventory(EntityPlayer playerOwnerOfKaia, NonNullList<ItemStack> drops) {
-        InventoryKaia inventory = this.getInventory();
-        inventory.openInventory(playerOwnerOfKaia);
-        for (ItemStack dropStack : drops) {
-            for (int currentPage = 0; currentPage < inventory.getMaxPage(); currentPage++) {
-                NonNullList<ItemStack> currentPageItems = inventory.getPage(currentPage);
-                for (int currentSlot = 0; currentSlot < currentPageItems.size(); currentSlot++) {
-                    ItemStack stackInCurrentSlot = currentPageItems.get(currentSlot);
-                    if (stackInCurrentSlot.isEmpty()) {
-                        currentPageItems.set(currentSlot, dropStack);
-                        dropStack = ItemStack.EMPTY;
-                        break;
-                    }
-                    int countSlotFree = Math.min(inventory.getInventoryStackLimit() - stackInCurrentSlot.getCount(), dropStack.getCount());
-                    if (countSlotFree > 0 && stackInCurrentSlot.isItemEqual(dropStack) && ItemStack.areItemStackTagsEqual(stackInCurrentSlot, dropStack)) {
-                        stackInCurrentSlot.grow(countSlotFree);
-                        dropStack.shrink(countSlotFree);
-                        if (dropStack.isEmpty()) {
-                            break;
-                        }
-                    }
-                }
-                if (dropStack.isEmpty()) break;
-            }
-        }
-        inventory.closeInventory(playerOwnerOfKaia);
-    }
-
-    public InventoryKaia getInventory() {
-        return ((IContainer) this.kaia.getItem()).getInventory(this.kaia);
-    }
-
-    public void writeToNBT(NBTTagCompound nbt) {
-        this.kaia.writeToNBT(nbt);
-    }
-
-    public boolean listContainsElement(String keyList, String string) {
-        for (NBTBase ele : this.nbt.getTagList(keyList, 8)) {
-            if (((NBTTagString) ele).getString().equals(string)) {
-                return true;
-            }
+    public boolean playerIsProtected(String uuid) {
+        for (String entry : getStringList(playersDontKill)) {
+            if (entry.startsWith(uuid)) return true;
         }
         return false;
     }
 
-    public boolean addItemsInFirstEmptyPage(EntityPlayer player, NonNullList<ItemStack> drops) {
-        InventoryKaia inventory = this.getInventory();
-        inventory.openInventory(player);
-        UtilityHelper.compactListItemStacks(drops);
-        getFirstEmptyPage(inventory).ifPresent(page -> {
-            for (ItemStack dropStack : drops) {
-                for (int currentSlot = 0; currentSlot < page.size(); currentSlot++) {
-                    ItemStack stackInCurrentSlot = page.get(currentSlot);
-                    if (stackInCurrentSlot.isEmpty()) {
-                        page.set(currentSlot, dropStack);
-                        break;
-                    }
-                }
-            }
-        });
-        inventory.closeInventory(player);
-        return false;
-    }
-
-    private Optional<NonNullList<ItemStack>> getFirstEmptyPage(InventoryKaia inventory) {
-        for (int currentPage = 0; currentPage < inventory.getMaxPage(); currentPage++) {
-            NonNullList<ItemStack> currentPageItems = inventory.getPage(currentPage);
-            if (pageAreEmpty(currentPageItems))
-                return Optional.of(currentPageItems);
-        }
-        return Optional.empty();
-    }
-
-    private boolean pageAreEmpty(NonNullList<ItemStack> currentPageItems) {
-        return currentPageItems.stream().allMatch(ItemStack::isEmpty);
-    }
-
-    public boolean isSameItem(ItemStack i) {
-        return i == this.kaia;
-    }
+    // --- GUI ban ---
 
     public void banGui(String guiClass) {
-        if (!listContainsElement(bannedGuis, guiClass))
-            addInList(bannedGuis, new NBTTagString(guiClass));
+        addInList(bannedGuis, guiClass);
     }
 
-    public boolean guiIsBanned(@Nonnull GuiScreen gui) {
-        return listContainsElement(bannedGuis, gui.getClass().getCanonicalName());
+    public boolean guiIsBanned(String guiClass) {
+        return listContainsElement(bannedGuis, guiClass);
     }
 
-    public void banItem(@Nonnull Item i) {
-        String string = i.delegate.name().toString();
-        if (string.startsWith("minecraft") || string.startsWith("omnipotent"))
-            return;
-        if (!listContainsElement(bannedItems, string)) {
-            addInList(bannedItems, new NBTTagString(string));
-        }
+    // --- Item ban ---
+
+    public void banItem(Item item) {
+        var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+        if (key == null) return;
+        String id = key.toString();
+        if (id.startsWith("minecraft:") || id.startsWith("omnipotent:")) return;
+        addInList(bannedItems, id);
     }
 
-    public boolean itemIsBanned(@Nonnull Item item) {
-        return listContainsElement(bannedItems, item.delegate.name().toString());
+    public boolean itemIsBanned(Item item) {
+        var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+        if (key == null) return false;
+        return listContainsElement(bannedItems, key.toString());
+    }
+
+    // --- Identity ---
+
+    public UUID getIdentify() {
+        return nbt.hasUUID("identify") ? nbt.getUUID("identify") : UUID.randomUUID();
+    }
+
+    // --- Direct access ---
+
+    public ItemStack getStack() { return kaia; }
+    public CompoundTag getNbt() { return nbt; }
+
+    public boolean isSameItem(ItemStack other) {
+        return other == kaia;
     }
 }

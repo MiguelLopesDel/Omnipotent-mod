@@ -1,0 +1,158 @@
+package com.omnipotent.common.network.packets;
+
+import com.omnipotent.common.item.Kaia;
+import com.omnipotent.constant.NbtBooleanValues;
+import com.omnipotent.constant.NbtNumberValues;
+import com.omnipotent.constant.NbtStringValues;
+import com.omnipotent.util.KaiaConstantsNbt;
+import com.omnipotent.util.KaiaWrapper;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.*;
+import java.util.function.Supplier;
+
+/**
+ * C2S — General-purpose NBT mutation packet for Kaia.
+ *
+ * Carries:
+ *   type      — the NBT key or action name
+ *   text      — auxiliary string (enchant ID, player name, dimension coords, etc.)
+ *   boolValue — for boolean toggles
+ *   intValue  — for integer values or list operation (0=add, 1=remove)
+ */
+public final class KaiaNbtPacket {
+
+    public final String type;
+    public final String text;
+    public final boolean boolValue;
+    public final int intValue;
+
+    public KaiaNbtPacket(String type, boolean boolValue) {
+        this(type, "", boolValue, 0);
+    }
+
+    public KaiaNbtPacket(String type, int intValue) {
+        this(type, "", false, intValue);
+    }
+
+    public KaiaNbtPacket(String type, String text, int intValue) {
+        this(type, text, false, intValue);
+    }
+
+    public KaiaNbtPacket(String type, String text, boolean boolValue, int intValue) {
+        this.type = type;
+        this.text = text;
+        this.boolValue = boolValue;
+        this.intValue = intValue;
+    }
+
+    public static KaiaNbtPacket decode(FriendlyByteBuf buf) {
+        String type = buf.readUtf();
+        String text = buf.readUtf();
+        boolean boolValue = buf.readBoolean();
+        int intValue = buf.readInt();
+        return new KaiaNbtPacket(type, text, boolValue, intValue);
+    }
+
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeUtf(type);
+        buf.writeUtf(text != null ? text : "");
+        buf.writeBoolean(boolValue);
+        buf.writeInt(intValue);
+    }
+
+    public void handle(Supplier<NetworkEvent.Context> ctx) {
+        ctx.get().enqueueWork(() -> {
+            ServerPlayer player = ctx.get().getSender();
+            if (player == null) return;
+
+            ItemStack mainHand = player.getMainHandItem();
+            if (!(mainHand.getItem() instanceof Kaia)) return;
+
+            KaiaWrapper wrapper = new KaiaWrapper(mainHand);
+
+            switch (type) {
+                // --- Enchantments ---
+                case KaiaConstantsNbt.kaiaEnchant -> handleEnchantment(wrapper, mainHand);
+                // --- Potions ---
+                case KaiaConstantsNbt.kaiaPotion -> handlePotion(player);
+                // --- Lists ---
+                case KaiaConstantsNbt.effectsBlockeds -> {
+                    if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.effectsBlockeds, text);
+                    else wrapper.removeFromList(KaiaConstantsNbt.effectsBlockeds, text);
+                }
+                case KaiaConstantsNbt.playersDontKill -> {
+                    if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.playersDontKill, text);
+                    else wrapper.removeFromList(KaiaConstantsNbt.playersDontKill, text);
+                }
+                case KaiaConstantsNbt.bannedGuis -> wrapper.banGui(text);
+                // --- Everything else (booleans, integers, strings) ---
+                default -> handleGeneric(wrapper);
+            }
+        });
+        ctx.get().setPacketHandled(true);
+    }
+
+    private void handleEnchantment(KaiaWrapper wrapper, ItemStack stack) {
+        Enchantment ench = ForgeRegistries.ENCHANTMENTS.getValue(
+                net.minecraft.resources.ResourceLocation.tryParse(text));
+        if (ench == null) return;
+
+        Map<Enchantment, Integer> enchants = new HashMap<>(EnchantmentHelper.getEnchantments(stack));
+        if (intValue <= 0) enchants.remove(ench);
+        else enchants.put(ench, intValue);
+        EnchantmentHelper.setEnchantments(enchants, stack);
+    }
+
+    private void handlePotion(ServerPlayer player) {
+        MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(
+                net.minecraft.resources.ResourceLocation.tryParse(text));
+        if (effect == null) return;
+
+        if (intValue == 0) {
+            player.removeEffect(effect);
+        } else {
+            int level = Math.min(Math.max(intValue, 1), 255);
+            player.addEffect(new MobEffectInstance(effect, Integer.MAX_VALUE / 15, level - 1, false, false));
+        }
+    }
+
+    private void handleGeneric(KaiaWrapper wrapper) {
+        // Boolean
+        for (NbtBooleanValues flag : NbtBooleanValues.values()) {
+            if (type.equals(flag.getValue())) {
+                wrapper.setBoolean(flag.getValue(), boolValue);
+                return;
+            }
+        }
+
+        // Integer
+        for (NbtNumberValues num : NbtNumberValues.values()) {
+            if (type.equals(num.getValue())) {
+                int val = intValue;
+                // Block area must be odd
+                if (num == NbtNumberValues.blockBreakArea && val % 2 == 0) val--;
+                // Color must be 0-3
+                if (num == NbtNumberValues.optionOfColor && (val < 0 || val > 3)) val = 0;
+                wrapper.setInteger(num.getValue(), val);
+                return;
+            }
+        }
+
+        // String
+        for (NbtStringValues str : NbtStringValues.values()) {
+            if (type.equals(str.getValue())) {
+                wrapper.setString(str.getValue(), text);
+                return;
+            }
+        }
+    }
+}

@@ -1,20 +1,20 @@
 package com.omnipotent.client.render;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.IItemDecorator;
 
 /**
- * rgbEnchantmentGlitch: draws a cycling-hue semi-transparent color wash over
- * the Kaia item slot, giving a rainbow "aura" effect.
+ * rgbEnchantmentGlitch: replaces the default purple enchantment glint with a
+ * cycling rainbow-coloured shimmer using the vanilla glint texture and shader.
  *
- * The previous implementation tried to fetch a TextureAtlasSprite from the
- * block atlas (wrong atlas), which produced the magenta error texture.
- * GuiGraphics.fill() is the correct, atlas-independent way to paint a tinted
- * overlay on a slot in a GUI context.
+ * Port of 1.12.2 MixinRenderItem.renderKaiaEffect — uses RenderSystem.setShaderColor
+ * to tint the glint sprite before the blended render pass.
  */
 public class KaiaItemDecorator implements IItemDecorator {
 
@@ -26,29 +26,29 @@ public class KaiaItemDecorator implements IItemDecorator {
         if (stack.getTag() == null) return false;
         if (!stack.getTag().getBoolean(NbtBooleanValues.rgbEnchantmentGlitch.getValue())) return false;
 
+        // Render the vanilla glint sprite with a rainbow colour tint
         float hue = (System.currentTimeMillis() % 3000) / 3000f;
         int[] rgb = hsvToRgb(hue, 1f, 1f);
-        // 0x60 alpha ≈ 38 % opacity — visible overlay without hiding the item
-        int argb = (0x60 << 24) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-        gfx.fill(x, y, x + 16, y + 16, argb);
-        return false; // don't suppress other decorators
+        RenderSystem.setShaderColor(rgb[0] / 255f, rgb[1] / 255f, rgb[2] / 255f, 0.5f);
+        RenderSystem.enableBlend();
+        gfx.blit(ItemRenderer.ENCHANTED_GLINT_ITEM, x, y, 16, 16, 0.0f, 0.0f, 16, 16, 64, 64);
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+
+        return false;
     }
 
     private static int[] hsvToRgb(float h, float s, float v) {
         int hi = (int)(h * 6) % 6;
         float f  = h * 6 - (int)(h * 6);
-        float p  = v * (1 - s);
-        float q  = v * (1 - f * s);
-        float t  = v * (1 - (1 - f) * s);
-        float r, g, b;
-        switch (hi) {
-            case 0 -> { r=v; g=t; b=p; }
-            case 1 -> { r=q; g=v; b=p; }
-            case 2 -> { r=p; g=v; b=t; }
-            case 3 -> { r=p; g=q; b=v; }
-            case 4 -> { r=t; g=p; b=v; }
-            default -> { r=v; g=p; b=q; }
-        }
-        return new int[]{(int)(r*255), (int)(g*255), (int)(b*255)};
+        float p  = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+        return switch (hi) {
+            case 0 -> new int[]{(int)(v*255), (int)(t*255), (int)(p*255)};
+            case 1 -> new int[]{(int)(q*255), (int)(v*255), (int)(p*255)};
+            case 2 -> new int[]{(int)(p*255), (int)(v*255), (int)(t*255)};
+            case 3 -> new int[]{(int)(p*255), (int)(q*255), (int)(v*255)};
+            case 4 -> new int[]{(int)(t*255), (int)(p*255), (int)(v*255)};
+            default -> new int[]{(int)(v*255), (int)(p*255), (int)(q*255)};
+        };
     }
 }

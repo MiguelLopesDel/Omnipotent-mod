@@ -6,6 +6,7 @@ import com.omnipotent.util.KaiaConstantsNbt;
 import com.omnipotent.util.KaiaUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -20,8 +21,8 @@ import java.util.List;
  */
 public class KaiaEntityBlacklistScreen extends KaiaListScreen {
 
-    public KaiaEntityBlacklistScreen() {
-        super(Component.translatable("guikaia.antientities"));
+    public KaiaEntityBlacklistScreen(Screen parent) {
+        super(Component.translatable("guikaia.antientities"), parent);
     }
 
     @Override
@@ -48,11 +49,7 @@ public class KaiaEntityBlacklistScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        addRenderableWidget(Button.builder(
-                Component.literal("← Back"),
-                b -> onClose())
-                .bounds(4, height - EXTRA_H + 7, 60, 16)
-                .build());
+        // Back button provided by KaiaListScreen base class
     }
 
     @Override

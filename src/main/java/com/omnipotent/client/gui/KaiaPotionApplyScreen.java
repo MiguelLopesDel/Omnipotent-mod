@@ -5,6 +5,7 @@ import com.omnipotent.common.network.packets.KaiaNbtPacket;
 import com.omnipotent.util.KaiaConstantsNbt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -23,8 +24,8 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
     private EditBox levelBox;
 
-    public KaiaPotionApplyScreen() {
-        super(Component.translatable("guikaia.potion"));
+    public KaiaPotionApplyScreen(Screen parent) {
+        super(Component.translatable("guikaia.potion"), parent);
     }
 
     @Override
@@ -59,11 +60,7 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
         levelBox.setHint(Component.literal("Level"));
         addWidget(levelBox);
 
-        addRenderableWidget(Button.builder(
-                Component.literal("← Back"),
-                b -> onClose())
-                .bounds(4, height - EXTRA_H + 7, 60, 16)
-                .build());
+        // Back button provided by KaiaListScreen base class
     }
 
     @Override

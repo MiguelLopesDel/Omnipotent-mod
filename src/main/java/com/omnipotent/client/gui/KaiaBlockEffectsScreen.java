@@ -7,6 +7,7 @@ import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
@@ -20,8 +21,8 @@ import java.util.List;
  */
 public class KaiaBlockEffectsScreen extends KaiaListScreen {
 
-    public KaiaBlockEffectsScreen() {
-        super(Component.translatable("guikaia.blockeffects"));
+    public KaiaBlockEffectsScreen(Screen parent) {
+        super(Component.translatable("guikaia.blockeffects"), parent);
     }
 
     @Override
@@ -47,11 +48,7 @@ public class KaiaBlockEffectsScreen extends KaiaListScreen {
 
     @Override
     protected void extraWidgets() {
-        addRenderableWidget(Button.builder(
-                Component.literal("← Back"),
-                b -> onClose())
-                .bounds(4, height - EXTRA_H + 7, 60, 16)
-                .build());
+        // Back button provided by KaiaListScreen base class
     }
 
     @Override

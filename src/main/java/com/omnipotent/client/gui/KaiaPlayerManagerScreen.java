@@ -8,6 +8,7 @@ import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -25,8 +26,8 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
     private Button counterBtn;
     private Button directBtn;
 
-    public KaiaPlayerManagerScreen() {
-        super(Component.translatable("guikaia.playermanager"));
+    public KaiaPlayerManagerScreen(Screen parent) {
+        super(Component.translatable("guikaia.playermanager"), parent);
     }
 
     @Override
@@ -53,11 +54,7 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
                 .bounds(width / 2 + 34, height - EXTRA_H + 1, 40, 14)
                 .build());
 
-        addRenderableWidget(Button.builder(
-                Component.literal("← Back"),
-                b -> onClose())
-                .bounds(4, height - EXTRA_H + 1, 50, 14)
-                .build());
+        // Back button provided by KaiaListScreen base class
 
         KaiaWrapper kaia = getKaia();
         String counterVal = kaia != null

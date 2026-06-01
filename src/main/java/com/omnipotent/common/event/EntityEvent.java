@@ -1,5 +1,6 @@
 package com.omnipotent.common.event;
 
+import com.mojang.logging.LogUtils;
 import com.omnipotent.acessor.IEntityPlayer;
 import com.omnipotent.common.capability.IBlockMode;
 import com.omnipotent.common.capability.ModCapabilities;
@@ -8,6 +9,7 @@ import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.constant.NbtNumberValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
+import org.slf4j.Logger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +34,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class EntityEvent {
+
+    private static final Logger LOG = LogUtils.getLogger();
+
 
     /** Sync IKaiaBrand capability to server on player login (port of PlayerLoggedInEventHandler). */
     @SubscribeEvent
@@ -169,57 +174,45 @@ public class EntityEvent {
     // OWNER PROTECTION — pickup + join + returnKaia
     // ========================================================================
 
-    /** Non-owners cannot pick up Kaia items from the ground. */
-    @SubscribeEvent
-    public void onItemPickup(EntityItemPickupEvent event) {
-        if (!(event.getItem().getItem().getItem() instanceof Kaia)) return;
-        if (event.getEntity().level().isClientSide) return;
-        Player player = event.getEntity();
-        ItemStack stack = event.getItem().getItem();
-        if (!stack.hasTag()) return;
-        if (!new KaiaWrapper(stack).isOwner(player))
-            event.setCanceled(true);
-    }
-
-    /**
-     * When a Kaia ItemEntity is about to enter the world (dropped, container destroyed, etc.),
-     * intercept it BEFORE it joins so the item never physically exists on the ground.
-     *
-     * Owner online  → cancel join, brand in IKaiaBrand, send message + cosmetic lightning.
-     *                  Player recovers with G key.
-     * Owner offline → cancel join, store in IKaiaBrand so it persists until they log in.
-     * No owner      → allow join (unowned Kaia lands normally, invulnerable until claimed).
-     *
-     * HIGH priority ensures we cancel before any other mod processes the entity.
-     * Using event.setCanceled(true) (not ie.discard()) avoids the race condition where
-     * discard() is called on an entity that hasn't fully joined yet.
-     */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity ie)) return;
         if (!(ie.getItem().getItem() instanceof Kaia)) return;
         if (event.getLevel().isClientSide()) return;
 
-        KaiaWrapper wrapper = new KaiaWrapper(ie.getItem());
+        LOG.info("[KaiaDrop] EntityJoinLevelEvent fired — side=SERVER pos=({},{},{}) alreadyCanceled={}",
+                (int)ie.getX(), (int)ie.getY(), (int)ie.getZ(), event.isCanceled());
 
-        // Unowned Kaia → allow it to enter the world, make it invulnerable
-        if (!wrapper.hasOwner()) {
+        KaiaWrapper wrapper = new KaiaWrapper(ie.getItem());
+        boolean hasOwner = wrapper.hasOwner();
+        LOG.info("[KaiaDrop] hasOwner={} ownerID='{}' ownerName='{}'",
+                hasOwner,
+                wrapper.getNbt().getString("ownerID"),
+                wrapper.getNbt().getString("ownerName"));
+
+        if (!hasOwner) {
+            LOG.info("[KaiaDrop] No owner → item enters world (invulnerable)");
             ie.setInvulnerable(true);
             ie.setDefaultPickUpDelay();
             return;
         }
 
-        // Capture position BEFORE canceling (position is set on the entity pre-join)
-        double px = ie.getX(), py = ie.getY(), pz = ie.getZ();
+        Optional<net.minecraft.world.entity.player.Player> ownerOpt = wrapper.getOwner();
+        LOG.info("[KaiaDrop] getOwner() present={}", ownerOpt.isPresent());
 
-        // Owner online: cancel join (item never hits the ground) + brand for G key recovery
-        if (wrapper.getOwner().isPresent()) {
+        if (ownerOpt.isPresent()) {
             event.setCanceled(true);
-            var owner = wrapper.getOwner().get();
+            LOG.info("[KaiaDrop] Event CANCELED — branding Kaia for owner '{}'", ownerOpt.get().getName().getString());
+
+            double px = ie.getX(), py = ie.getY(), pz = ie.getZ();
+            var owner = ownerOpt.get();
             owner.sendSystemMessage(Component.literal(
                     ChatFormatting.AQUA + "Your Kaia is nearby — press G to return it"));
             owner.getCapability(ModCapabilities.KAIA_BRAND)
-                    .ifPresent(cap -> cap.brandKaias(java.util.List.of(ie.getItem().copy())));
+                    .ifPresent(cap -> {
+                        cap.brandKaias(java.util.List.of(ie.getItem().copy()));
+                        LOG.info("[KaiaDrop] Branded — brand list size now={}", cap.peekKaias().size());
+                    });
             if (event.getLevel() instanceof ServerLevel serverLevel) {
                 var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
                 if (bolt != null) {
@@ -228,11 +221,26 @@ public class EntityEvent {
                 }
             }
         } else {
-            // Owner offline — let the item enter the world but keep it invulnerable.
-            // The owner will pick it up next time they approach (onItemPickup allows owner pickup).
+            LOG.info("[KaiaDrop] getOwner() returned empty → item enters world (invulnerable)");
             ie.setInvulnerable(true);
             ie.setDefaultPickUpDelay();
         }
+    }
+
+    @SubscribeEvent
+    public void onItemPickup(EntityItemPickupEvent event) {
+        if (!(event.getItem().getItem().getItem() instanceof Kaia)) return;
+        if (event.getEntity().level().isClientSide()) return;
+        Player player = event.getEntity();
+        ItemStack stack = event.getItem().getItem();
+        if (!stack.hasTag()) {
+            LOG.info("[KaiaDrop] onItemPickup — Kaia has no tag, allowing pickup by {}", player.getName().getString());
+            return;
+        }
+        KaiaWrapper w = new KaiaWrapper(stack);
+        boolean owner = w.isOwner(player);
+        LOG.info("[KaiaDrop] onItemPickup — player='{}' isOwner={}", player.getName().getString(), owner);
+        if (!owner) event.setCanceled(true);
     }
 
     /**

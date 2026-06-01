@@ -291,8 +291,8 @@ public class Kaia extends PickaxeItem {
         KaiaWrapper wrapper = new KaiaWrapper(stack);
 
         if (player.isShiftKeyDown()) {
-            int range = Math.max(1, wrapper.getInteger(rangeAttack));
-            List<Entity> entities = KaiaUtil.getEntitiesInArea(level, player.blockPosition(), range);
+            // Original used hardcoded 100-block radius for sneak right-click area kill
+            List<Entity> entities = KaiaUtil.getEntitiesInArea(level, player.blockPosition(), 100);
             KaiaUtil.filterEntities(entities, player, wrapper);
             int killed = 0;
             for (Entity e : entities) {

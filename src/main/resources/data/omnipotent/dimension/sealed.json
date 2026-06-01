@@ -1,7 +1,8 @@
 {
   "type": "omnipotent:sealed",
   "generator": {
-    "type": "omnipotent:sealed",
+    "type": "minecraft:noise",
+    "settings": "omnipotent:sealed",
     "biome_source": {
       "type": "minecraft:fixed",
       "biome": "minecraft:the_void"

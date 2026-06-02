@@ -42,6 +42,7 @@ public class KaiaBlockEffectsScreen extends KaiaListScreen {
             Row row = new Row(id, effect.getDisplayName().getString(), label);
             row.color = isBlocked ? 0xFF5555 : effect.isBeneficial() ? 0xA8FFCF : 0xFFAA00;
             row.highlighted = isBlocked;
+            row.payload = effect;
             allRows.add(row);
         }
     }
@@ -63,9 +64,11 @@ public class KaiaBlockEffectsScreen extends KaiaListScreen {
         boolean isBlocked = row.highlighted;
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.effectsBlockeds, row.id, isBlocked ? 1 : 0));
-        // Optimistic update
+        // Optimistic update — restore original beneficial/harmful color when unblocking
+        MobEffect effect = (MobEffect) row.payload;
         row.highlighted = !isBlocked;
-        row.color = !isBlocked ? 0xFF5555 : row.color == 0xFF5555 ? 0xFFAA00 : 0xA8FFCF;
+        row.color = !isBlocked ? 0xFF5555
+                : effect != null && effect.isBeneficial() ? 0xA8FFCF : 0xFFAA00;
     }
 
     private List<String> getBlockedList() {

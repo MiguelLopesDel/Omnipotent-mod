@@ -103,14 +103,8 @@ public class KaiaToolTip {
             String lang = Minecraft.getInstance().getLanguageManager().getSelected();
             return buildTrueFormName(lang);
         } else {
-            // 1.12.2 used i*50 multiplier so adjacent chars have very different colors
-            MutableComponent result = Component.empty();
-            String str = "Kaia";
-            for (int i = 0; i < str.length(); i++) {
-                int idx = (currentColorForNameItemKaia + (i * 50)) % COLORS.length;
-                result.append(Component.literal(String.valueOf(str.charAt(i))).withStyle(COLORS[idx]));
-            }
-            return result;
+            // i*50 ≡ i*1 (mod 7) — shift of 1 per char is identical with a 7-color palette
+            return buildColored("Kaia", COLORS, currentColorForNameItemKaia);
         }
     }
 

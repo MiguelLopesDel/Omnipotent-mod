@@ -173,7 +173,8 @@ public class EntityEvent {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onLivingXpDrop(LivingExperienceDropEvent event) {
-        if (!(event.getAttackingPlayer() instanceof Player killer)) return;
+        Player killer = event.getAttackingPlayer();
+        if (killer == null) return;
         Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(killer);
         if (opt.isEmpty()) return;
         if (!opt.get().getBoolean(NbtBooleanValues.autoBackPackEntities)) return;

@@ -139,12 +139,12 @@ public class KaiaEntity extends Entity {
                         this.getZ() + (dz / dist) * speed);
 
         if (isColliding(target, dist)) {
-            // Absolute damage — bypasses normal damage resistance
+            // Port of 1.12.2: unconditional absolute kill — bypasses killChoice conditions.
+            // Uses absoluteAttackEntityFrom + onAbsoluteDeath directly, same as original.
             var dmgSource = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.of(owner);
-            target.hurt(dmgSource, Float.MAX_VALUE);
-            target.kill();
-            KaiaUtil.findKaiaInInventory(owner).ifPresent(kaia ->
-                    KaiaUtil.killChoice(target, owner, kaia));
+            var iLiving = (com.omnipotent.acessor.IEntityLivingBase) target;
+            iLiving.absoluteAttackEntityFrom(dmgSource, Float.MAX_VALUE);
+            iLiving.onAbsoluteDeath(dmgSource);
             if (hasLimitedLive()) discard();
         }
     }

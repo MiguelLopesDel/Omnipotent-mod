@@ -143,7 +143,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
 | `common/entity/CustomLightningBolt.java` | ✅ portado | `common/entity/CustomLightningBolt.java` | — |
-| `common/entity/KaiaEntity.java` | 🔄 parcial | `common/entity/KaiaEntity.java` | Verificar se todas as funcionalidades foram portadas |
+| `common/entity/KaiaEntity.java` | ✅ portado | `common/entity/KaiaEntity.java` | moveToTarget corrigido para absoluteAttackEntityFrom+onAbsoluteDeath direto (port fiel 1.12.2, sem killChoice) |
 
 ---
 
@@ -234,7 +234,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `common/network/KillPacket.java` | ✅ portado | `packets/KillPacket.java` | — |
 | `common/network/MoveAndBanItemsPacket.java` | ✅ portado | `packets/MoveAndBanItemsPacket.java` | — |
 | `common/network/NetworkRegister.java` | ✅ portado | `common/network/NetworkRegister.java` | — |
-| `common/network/PlayerSyncPacket.java` | ❌ faltando | — | Sync de KaiaEntity com dono; verificar se portado |
+| `common/network/PlayerSyncPacket.java` | 🗑️ descartado | — | Sincronizava KaiaBrandItems com cliente; em 1.20.1 o attack targeting é server-side e PLAYER_OWNER/ATTACK_TARGET são DataParameters synced automaticamente |
 | `common/network/ReturnKaiaPacket.java` | ✅ portado | `packets/ReturnKaiaPacket.java` | — |
 | `common/network/ValidationPacket.java` | ❌ faltando | — | Packet de validação; verificar o que fazia |
 | `common/network/nbtpackets/ChangedValuePacket.java` | ✅ portado | `packets/ChangedValuePacket.java` | — |

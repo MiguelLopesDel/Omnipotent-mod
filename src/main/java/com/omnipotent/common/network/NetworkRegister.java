@@ -71,6 +71,12 @@ public class NetworkRegister {
                 .consumerMainThread(KaiaPagePacket::handle)
                 .add();
 
+        CHANNEL.messageBuilder(ValidationResponsePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(ValidationResponsePacket::decode)
+                .encoder(ValidationResponsePacket::encode)
+                .consumerMainThread(ValidationResponsePacket::handle)
+                .add();
+
         CHANNEL.messageBuilder(RequestDimensionsPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .decoder(RequestDimensionsPacket::decode)
                 .encoder(RequestDimensionsPacket::encode)
@@ -82,6 +88,12 @@ public class NetworkRegister {
                 .decoder(ChangedValuePacket::decode)
                 .encoder(ChangedValuePacket::encode)
                 .consumerMainThread(ChangedValuePacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(ValidationChallengePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(ValidationChallengePacket::decode)
+                .encoder(ValidationChallengePacket::encode)
+                .consumerMainThread(ValidationChallengePacket::handle)
                 .add();
 
         CHANNEL.messageBuilder(DimensionsListPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)

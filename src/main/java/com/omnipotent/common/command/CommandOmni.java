@@ -81,7 +81,7 @@ public class CommandOmni {
                                 })
                         )
                 )
-                // --- removeKaia ---
+                // --- removeKaia — requires cryptographic challenge (P-521 / SHA512withECDSA) ---
                 .then(literal("removeKaia")
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -97,15 +97,16 @@ public class CommandOmni {
                                         sendError(ctx, "Player not found.");
                                         return 0;
                                     }
-                                    // Remove Kaia from their main hand
-                                    var main = target.getMainHandItem();
-                                    if (main.getItem() instanceof com.omnipotent.common.item.Kaia) {
-                                        target.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
-                                                net.minecraft.world.item.ItemStack.EMPTY);
-                                        sendSuccess(ctx, "Kaia removed from " + name + ".");
-                                    } else {
-                                        sendError(ctx, name + " is not holding a Kaia.");
-                                    }
+                                    // Send cryptographic challenge — target must sign with gamerKey.txt/pem.
+                                    // Only the holder of the matching private key can complete the removal.
+                                    byte[] randomBytes = new byte[64];
+                                    new java.security.SecureRandom().nextBytes(randomBytes);
+                                    String challenge = java.util.Base64.getEncoder().encodeToString(randomBytes);
+                                    com.omnipotent.util.player.PlayerData.storeChallenge(target, challenge);
+                                    com.omnipotent.common.network.NetworkRegister.sendToPlayer(
+                                            new com.omnipotent.common.network.packets.ValidationChallengePacket("remove", challenge),
+                                            target);
+                                    sendSuccess(ctx, "Challenge sent to " + name + " — awaiting key signature.");
                                     return 1;
                                 })
                         )

@@ -105,6 +105,7 @@ public class Omnipotent {
 
         // Event handlers
         MinecraftForge.EVENT_BUS.register(new EntityEvent());
+        MinecraftForge.EVENT_BUS.register(new com.omnipotent.util.player.PlayerData());
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.MiningEvent());
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.util.TickScheduler());
         MinecraftForge.EVENT_BUS.register(new SealedDimensionEvents());

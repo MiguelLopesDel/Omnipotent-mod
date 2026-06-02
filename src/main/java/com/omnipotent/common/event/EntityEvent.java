@@ -138,32 +138,21 @@ public class EntityEvent {
     }
 
     /**
-     * Port of 1.12.2 MixinEntityPlayerMp.die() rescueBeforeDeath path.
+     * Port of 1.12.2 KaiaEvent.killEvent — exact match:
+     *   priority=LOWEST, receiveCanceled=true
+     *   if player has Kaia in inventory → set health to max, cancel death
      *
-     * MixinServerPlayer already cancels death for players WITH Kaia in inventory.
-     * This covers: player DROPPED their Kaia (in IKaiaBrand brand list, not inventory)
-     * and is dying. If any branded Kaia has rescueBeforeDeath=true → return Kaias + cancel.
+     * Unconditional (no flag check) — any Kaia holder is immortal at event level.
+     * MixinServerPlayer handles the same case at mixin level; this is the event backup.
      *
-     * Priority LOWEST + receiveCanceled=true matches 1.12.2 KaiaEvent.killEvent — runs
-     * after all other mods as a final safety net.
+     * Note: the separate rescueBeforeDeath brand-list path (MixinEntityPlayerMp.die() in
+     * 1.12.2) is handled in MixinServerPlayer for players who dropped their Kaia.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (KaiaUtil.hasInInventoryKaia(player)) return; // MixinServerPlayer handles this
+        if (!KaiaUtil.hasInInventoryKaia(player)) return;
 
-        var cap = player.getCapability(ModCapabilities.KAIA_BRAND).orElse(null);
-        if (cap == null || cap.peekKaias().isEmpty()) return;
-
-        boolean shouldRescue = cap.peekKaias().stream()
-                .anyMatch(k -> new KaiaWrapper(k).getBoolean(NbtBooleanValues.rescueBeforeDeath));
-        if (!shouldRescue) return;
-
-        // Return branded Kaias to inventory (port of returnKaiaOfOwner in 1.12.2 rescue path)
-        for (var kaia : cap.popAllKaias()) {
-            if (!player.getInventory().add(kaia))
-                player.drop(kaia, false);
-        }
         player.setHealth(player.getMaxHealth());
         event.setCanceled(true);
     }

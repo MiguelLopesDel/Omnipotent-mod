@@ -82,7 +82,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `client/key/GuiScreenKeyboardInputEvent.java` | ❌ faltando | — | Permitia `othersKeyBindingList` (G, Numpad2, J, F, Ctrl+H, Ctrl+P) dentro de telas GUI; avaliar necessidade |
+| `client/key/GuiScreenKeyboardInputEvent.java` | ✅ portado | `client/key/KeyEventHandler.onScreenKeyPressed` | `ScreenEvent.KeyPressed.Pre` — G, Numpad2, J, F, Ctrl+H, Ctrl+P funcionam dentro de GUIs |
 | `client/key/KeyEvent.java` | ✅ portado | `client/key/KeyEventHandler.java` | Ctrl+H (`moveAndBanItems`) implementado; `banGuis` (Ctrl+P) depende de `GuiScreenKeyboardInputEvent` |
 | `client/key/KeyInit.java` | ✅ portado | `client/key/ModKeybindings.java` | Keybinds de abrir GUI (L/O/K) removidos — essas GUIs são acessíveis via tela de Settings da Kaia |
 | `client/key/KeyMod.java` | 🔀 fundido | `client/key/ModKeybindings.java` | Constantes de keybind fundidas |
@@ -337,7 +337,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Client Render | 4 | 2 | 0 | 0 | 2 | 0 |
 | Client Events | 4 | 3 | 0 | 0 | 1 | 0 |
 | Client GUI | 11 | 5 | 0 | 2 | 3 | 1 |
-| Client Keys | 4 | 2 | 0 | 1 | 0 | 1 |
+| Client Keys | 4 | 3 | 0 | 0 | 0 | 1 |
 | Capabilities | 15 | 6 | 0 | 0 | 3 | 6 |
 | Commands | 1 | 1 | 0 | 0 | 0 | 0 |
 | Damage | 1 | 1 | 0 | 0 | 0 | 0 |

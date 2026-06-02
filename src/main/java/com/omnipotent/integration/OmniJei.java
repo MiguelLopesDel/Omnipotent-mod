@@ -7,10 +7,6 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.Slot;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * JEI integration — registers the Kaia backpack crafting grid for
@@ -33,8 +29,8 @@ public class OmniJei implements IModPlugin {
                 KaiaContainerMenu.class,
                 com.omnipotent.common.container.ModMenuTypes.KAIA_CONTAINER.get(),
                 RecipeTypes.CRAFTING,
-                1, 9,   // craft matrix: slots 1-9
-                10, 91  // inventory: slots 10-100 (81 backpack slots + misc)
+                1, 9,    // craft matrix: slots 1-9 (port of 1.12.2 getRecipeSlots i=1..9)
+                10, 117  // inventory: slots 10-126 = backpack(81) + player-inv(27) + hotbar(9) (port of 1.12.2 getInventorySlots i=10..126)
         );
     }
 }

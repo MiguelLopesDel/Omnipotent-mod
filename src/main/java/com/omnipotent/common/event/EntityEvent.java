@@ -35,11 +35,6 @@ import java.util.stream.Collectors;
 
 public class EntityEvent {
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        // Intentionally empty — Kaias are NOT auto-restored on login.
-        // Player must press G (ReturnKaiaPacket) to retrieve branded Kaias.
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onLivingTick(LivingEvent.LivingTickEvent event) {

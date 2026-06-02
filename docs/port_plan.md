@@ -158,7 +158,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `common/event/KaiaEvent.java` | ❌ faltando | — | Eventos específicos da Kaia (right-click block/item); verificar o que foi absorvido |
 | `common/event/LivingSpawnEventCheckSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
 | `common/event/LivingSpawnEventSpecialSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
-| `common/event/PlayerLoggedInEventHandler.java` | 🔀 fundido | `common/event/EntityEvent.java` | `onPlayerLogin` em EntityEvent |
+| `common/event/PlayerLoggedInEventHandler.java` | 🗑️ descartado | — | `syncWithServer` enviava `PlayerSyncPacket`; em 1.20.1 `KAIA_BRAND` é server-side only, nenhum código cliente lê essa capability — sync desnecessário |
 | `common/event/onPlayerRightClickBlockEventListener.java` | 🗑️ descartado | — | Arquivo inteiramente comentado na 1.12.2 — nunca implementado; não existe equivalente |
 
 ---

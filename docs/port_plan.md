@@ -179,7 +179,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinCommandBanIp.java` | ✅ portado | `MixinBanIpCommands.java` | — |
 | `mixin/MixinCommandBanPlayer.java` | ✅ portado | `MixinBanPlayerCommands.java` | — |
 | `mixin/MixinCommandGive.java` | ✅ portado | `MixinGiveCommand.java` | — |
-| `mixin/MixinContainer.java` | ❌ faltando | — | Container mixin; verificar o que fazia |
+| `mixin/MixinContainer.java` | 🗑️ descartado | — | Arquivo inteiramente comentado na 1.12.2 — nunca implementado; atualizaria coordenadas de chunk no NBT ao clicar na Kaia |
 | `mixin/MixinEntity.java` | 🔄 parcial | `MixinEntity.java` | UUID, void, kill(), liquid walk, fire — verificar outros injects |
 | `mixin/MixinEntityItem.java` | ✅ portado | `MixinItemEntity.java` | — |
 | `mixin/MixinEntityLivingBase.java` | 🔄 parcial | `MixinLivingEntity.java` | addEffect, absolute kill — verificar outros injects |

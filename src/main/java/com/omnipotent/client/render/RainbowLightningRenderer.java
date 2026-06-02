@@ -46,6 +46,8 @@ public class RainbowLightningRenderer extends EntityRenderer<CustomLightningBolt
         // Use time-based hue cycling for the rainbow effect
         float hue = (System.currentTimeMillis() % 3000) / 3000f;
 
+        boolean solid = entity.isSolidRender();
+
         for (int j = 0; j < 4; j++) {
             RandomSource rnd2 = RandomSource.create(entity.seed);
             for (int k = 0; k < 3; k++) {
@@ -65,7 +67,6 @@ public class RainbowLightningRenderer extends EntityRenderer<CustomLightningBolt
                         f3 += rnd2.nextInt(31) - 15;
                     }
 
-                    // Per-segment shifting hue for the rainbow effect
                     float segHue = (hue + j1 / 8f) % 1f;
                     float[] rgb = hsvToRgb(segHue, 1f, 1f);
 
@@ -73,10 +74,14 @@ public class RainbowLightningRenderer extends EntityRenderer<CustomLightningBolt
                     float w2 = 0.1f + j * 0.2f;
                     if (k == 0) { w1 *= j1 * 0.1f + 1f; w2 *= (j1 - 1f) * 0.1f + 1f; }
 
-                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], w1, w2, false, false, true, false);
-                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], w1, w2, true, false, true, true);
-                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], w1, w2, true, true, false, true);
-                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], w1, w2, false, true, false, false);
+                    // solid: uniform alpha; fade: base bright → tip transparent (1.12.2 glow style)
+                    float aBottom = solid ? 0.3f : 0.8f;
+                    float aTop    = solid ? 0.3f : 0.0f;
+
+                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], aBottom, aTop, w1, w2, false, false, true, false);
+                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], aBottom, aTop, w1, w2, true, false, true, true);
+                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], aBottom, aTop, w1, w2, true, true, false, true);
+                    quad(mat, vc, f2, f3, j1, f4, f5, rgb[0], rgb[1], rgb[2], aBottom, aTop, w1, w2, false, true, false, false);
                 }
             }
         }
@@ -85,12 +90,13 @@ public class RainbowLightningRenderer extends EntityRenderer<CustomLightningBolt
     private static void quad(Matrix4f mat, VertexConsumer vc,
                               float x1, float z1, int idx, float x2, float z2,
                               float r, float g, float b,
+                              float aBottom, float aTop,
                               float w1, float w2,
                               boolean a, boolean b2, boolean c, boolean d) {
-        vc.vertex(mat, x1 + (a ? w2 : -w2), idx * 16f,       z1 + (b2 ? w2 : -w2)).color(r, g, b, 0.3f).endVertex();
-        vc.vertex(mat, x2 + (a ? w1 : -w1), (idx+1) * 16f,   z2 + (b2 ? w1 : -w1)).color(r, g, b, 0.3f).endVertex();
-        vc.vertex(mat, x2 + (c ? w1 : -w1), (idx+1) * 16f,   z2 + (d ? w1 : -w1)).color(r, g, b, 0.3f).endVertex();
-        vc.vertex(mat, x1 + (c ? w2 : -w2), idx * 16f,       z1 + (d ? w2 : -w2)).color(r, g, b, 0.3f).endVertex();
+        vc.vertex(mat, x1 + (a ? w2 : -w2), idx * 16f,     z1 + (b2 ? w2 : -w2)).color(r, g, b, aBottom).endVertex();
+        vc.vertex(mat, x2 + (a ? w1 : -w1), (idx+1) * 16f, z2 + (b2 ? w1 : -w1)).color(r, g, b, aTop).endVertex();
+        vc.vertex(mat, x2 + (c ? w1 : -w1), (idx+1) * 16f, z2 + (d ? w1 : -w1)).color(r, g, b, aTop).endVertex();
+        vc.vertex(mat, x1 + (c ? w2 : -w2), idx * 16f,     z1 + (d ? w2 : -w2)).color(r, g, b, aBottom).endVertex();
     }
 
     private static float[] hsvToRgb(float h, float s, float v) {

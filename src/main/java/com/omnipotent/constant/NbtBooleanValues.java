@@ -35,7 +35,8 @@ public enum NbtBooleanValues {
     maximumObliteration("maximumObliteration", "function.description.maximumObliteration"),
     rescueBeforeDeath("rescueBeforeDeath", "function.description.rescueBeforeDeath"),
     excludeTileEntityDestruction("excludeTileEntityDestruction", "function.description.excludeTileEntityDestruction"),
-    automaticSmelting("automaticSmelting", "function.description.automaticSmelting");
+    automaticSmelting("automaticSmelting", "function.description.automaticSmelting"),
+    lightningBoltSolid("lightningBoltSolid", "function.description.lightningBoltSolid");
 
     private final String value;
     private final String description;

@@ -249,6 +249,13 @@ public final class KaiaUtil {
             // absoluteAttackEntityFrom zeroes invulnerableTime and falls back to kill() if hurt() fails.
             iLiving.absoluteAttackEntityFrom(killSource, Float.MAX_VALUE);
 
+            // Mirrors 1.12.2 attackEntity(): explicitly set lastDamageSource/Stamp after the damage
+            // sequence to guarantee the correct source is recorded even if the kill() fallback path
+            // in absoluteAttackEntityFrom used genericKill internally.
+            var iAcessor = (com.omnipotent.acessor.IEntityLivingBaseAcessor) living;
+            iAcessor.setlastDamageStamp(living.level().getGameTime());
+            iAcessor.setlastDamageSource(killSource);
+
             // Safety-net second death pass — matches 1.12.2 onAbsoluteDeath() call after attackEntity().
             // No-op if entity is already dead (die() checks this.dead internally).
             iLiving.onAbsoluteDeath(killSource);
@@ -266,14 +273,14 @@ public final class KaiaUtil {
             }
 
             if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill))
-                spawnKillLightning(owner);
+                spawnKillLightning(owner, kaia);
 
             return true;
 
         } else if (kaia.getBoolean(NbtBooleanValues.killAllEntities)) {
             ((IEntity) target).setAbsoluteDead();
             if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill))
-                spawnKillLightning(owner);
+                spawnKillLightning(owner, kaia);
             return true;
         }
         return false;
@@ -305,31 +312,40 @@ public final class KaiaUtil {
         }
 
         if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {
-            spawnKillLightning(owner);
+            spawnKillLightning(owner, kaia);
         }
     }
 
     /**
-     * Spawn several cosmetic lightning bolts scattered around the look direction.
-     * Bolts are visual-only (setVisualOnly=true) — they don't deal damage, set fire,
-     * or ignite blocks. Damage/death is handled exclusively by killChoice().
-     * Matches original CustomLightningBolt(effectOnly=true) behaviour.
+     * Spawn cosmetic lightning bolts scattered around the player's look direction.
+     * Port of 1.12.2 generateLightBolts(): 30-iteration loop, extra bolt every 4 → ~38 total.
+     * Render style (solid vs fade) is read from the Kaia's lightningBoltSolid NBT flag.
      */
-    private static void spawnKillLightning(Player player) {
+    private static void spawnKillLightning(Player player, KaiaWrapper kaia) {
         var level = player.level();
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
         var look = player.getLookAngle().normalize();
         var rand = player.level().random;
-        for (int i = 0; i < 8; i++) {
-            if (i % 4 != 0) continue;
-            double dx = player.getX() + look.x * rand.nextInt(100) - 20;
-            double dy = player.getY() + look.y * rand.nextInt(7);
-            double dz = player.getZ() + look.z * rand.nextInt(100) - 20;
-            var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
-            if (bolt != null) {
-                bolt.moveTo(dx, dy, dz);
-                serverLevel.addFreshEntity(bolt);
-            }
+        boolean solid = kaia.getBoolean(NbtBooleanValues.lightningBoltSolid);
+        for (int c = 0; c < 30; c++) {
+            if (c % 4 == 0) spawnOneBolt(serverLevel, player, look, rand, solid);
+            spawnOneBolt(serverLevel, player, look, rand, solid);
+        }
+    }
+
+    private static void spawnOneBolt(net.minecraft.server.level.ServerLevel level,
+                                     Player player,
+                                     net.minecraft.world.phys.Vec3 look,
+                                     net.minecraft.util.RandomSource rand,
+                                     boolean solid) {
+        double dx = player.getX() + look.x * rand.nextInt(100) - 20;
+        double dy = player.getY() + look.y * rand.nextInt(7);
+        double dz = player.getZ() + look.z * rand.nextInt(100) - 20;
+        var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(level);
+        if (bolt != null) {
+            bolt.moveTo(dx, dy, dz);
+            bolt.setSolidRender(solid);
+            level.addFreshEntity(bolt);
         }
     }
 

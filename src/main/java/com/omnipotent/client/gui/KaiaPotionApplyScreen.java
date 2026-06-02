@@ -45,6 +45,7 @@ public class KaiaPotionApplyScreen extends KaiaListScreen {
 
         for (var entry : ForgeRegistries.MOB_EFFECTS.getEntries()) {
             MobEffect effect = entry.getValue();
+            if (!effect.isBeneficial()) continue; // port of 1.12.2: only show beneficial effects
             String id = entry.getKey().location().toString();
             int lvl = 0;
             MobEffectInstance inst = active.get(effect);

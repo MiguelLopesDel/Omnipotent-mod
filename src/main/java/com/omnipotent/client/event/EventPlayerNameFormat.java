@@ -53,7 +53,7 @@ public class EventPlayerNameFormat {
 
         if (!shouldRainbow) return;
 
-        String name = event.getUsername().getString();
+        String name = player.getCustomName().getString();
         MutableComponent rainbow = Component.empty();
         for (int i = 0; i < name.length(); i++) {
             rainbow.append(Component.literal(String.valueOf(name.charAt(i)))

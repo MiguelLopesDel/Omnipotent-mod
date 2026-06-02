@@ -299,8 +299,9 @@ public final class KaiaUtil {
         }
 
         if (kaia.getBoolean(NbtBooleanValues.playersCantRespawn)) {
-            // Track UUID in the Kaia's NBT "cantRespawn" list
+            // Track in both Kaia NBT (fast in-memory) and ServerConfig file (persists across restarts)
             kaia.addInList("cantRespawn", target.getStringUUID());
+            com.omnipotent.ServerConfig.addPlayerCantRespawn(target);
         }
 
         if (kaia.getBoolean(NbtBooleanValues.summonLightBoltsInKill)) {

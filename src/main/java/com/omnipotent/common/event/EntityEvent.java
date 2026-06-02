@@ -314,16 +314,21 @@ public class EntityEvent {
     @SubscribeEvent
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer respawned)) return;
-        // Find any Kaia in the world that has this player banned
-        // In practice: check if the dead player was tracked by a Kaia holder still online
+
+        // Check server-level persistent file first (works even if Kaia holder is offline)
+        if (com.omnipotent.ServerConfig.isPlayerBanned(respawned.getStringUUID())) {
+            respawned.kill();
+            return;
+        }
+
+        // Fallback: check Kaia NBT of online holders (covers cases where ban was added
+        // in the current session before ServerConfig was flushed, e.g. startup race)
         var server = respawned.getServer();
         if (server == null) return;
         for (ServerPlayer online : server.getPlayerList().getPlayers()) {
             Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(online);
             if (opt.isEmpty()) continue;
-            KaiaWrapper kaia = opt.get();
-            if (kaia.listContainsElement("cantRespawn", respawned.getStringUUID())) {
-                // Kill them again immediately
+            if (opt.get().listContainsElement("cantRespawn", respawned.getStringUUID())) {
                 respawned.kill();
                 return;
             }

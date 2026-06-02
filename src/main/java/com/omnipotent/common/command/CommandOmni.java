@@ -45,6 +45,7 @@ public class CommandOmni {
                 .then(literal("reload")
                         .requires(src -> isOwner(src) || src.hasPermission(4))
                         .executes(ctx -> {
+                            com.omnipotent.ServerConfig.reload();
                             sendSuccess(ctx, "Configuration reloaded.");
                             return 1;
                         })
@@ -66,12 +67,14 @@ public class CommandOmni {
                                         sendError(ctx, "Player not found.");
                                         return 0;
                                     }
-                                    // Remove from all online Kaias' cantRespawn lists
+                                    // Remove from Kaia NBT of all online holders
                                     for (ServerPlayer p : ctx.getSource().getServer()
                                             .getPlayerList().getPlayers()) {
                                         KaiaUtil.findKaiaInInventory(p).ifPresent(kaia ->
                                                 kaia.removeFromList("cantRespawn", target.getStringUUID()));
                                     }
+                                    // Also remove from server-level persistent file
+                                    com.omnipotent.ServerConfig.removePlayerCantRespawn(target.getStringUUID());
                                     sendSuccess(ctx, "Player removed from cantRespawn lists.");
                                     return 1;
                                 })

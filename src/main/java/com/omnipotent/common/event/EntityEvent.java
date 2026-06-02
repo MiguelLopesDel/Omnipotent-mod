@@ -23,6 +23,7 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -145,28 +146,41 @@ public class EntityEvent {
     }
 
     /**
-     * autoBackPackEntities: when a nearby Kaia holder has this flag set, intercept
-     * entity drops and route them to the Kaia backpack instead of spawning on the ground.
+     * autoBackPackEntities: intercept item drops → Kaia backpack instead of ground.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onLivingDrops(LivingDropsEvent event) {
-        if (event.getSource().getEntity() instanceof Player killer) {
-            Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(killer);
-            if (opt.isEmpty()) return;
-            KaiaWrapper kaia = opt.get();
-            if (!kaia.getBoolean(NbtBooleanValues.autoBackPackEntities)) return;
+        if (!(event.getSource().getEntity() instanceof Player killer)) return;
+        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(killer);
+        if (opt.isEmpty()) return;
+        KaiaWrapper kaia = opt.get();
+        if (!kaia.getBoolean(NbtBooleanValues.autoBackPackEntities)) return;
 
-            // Collect all drops, cancel the event so they don't spawn as ItemEntities
-            List<ItemStack> drops = event.getDrops().stream()
-                    .map(ItemEntity::getItem)
-                    .filter(s -> !s.isEmpty())
-                    .collect(Collectors.toList());
+        List<ItemStack> drops = event.getDrops().stream()
+                .map(ItemEntity::getItem)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
 
-            if (!drops.isEmpty()) {
-                kaia.addItemsToBackpack(drops, killer.containerMenu);
-                event.setCanceled(true);
-            }
+        if (!drops.isEmpty()) {
+            kaia.addItemsToBackpack(drops, killer.containerMenu);
+            event.setCanceled(true);
         }
+    }
+
+    /**
+     * autoBackPackEntities: XP also goes directly to the player instead of
+     * spawning orbs on the ground (mirrors item-drop intercept above).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onLivingXpDrop(LivingExperienceDropEvent event) {
+        if (!(event.getAttackingPlayer() instanceof Player killer)) return;
+        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(killer);
+        if (opt.isEmpty()) return;
+        if (!opt.get().getBoolean(NbtBooleanValues.autoBackPackEntities)) return;
+
+        int xp = event.getDroppedExperience();
+        if (xp > 0) killer.giveExperiencePoints(xp);
+        event.setCanceled(true);
     }
 
     // ========================================================================

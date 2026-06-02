@@ -59,9 +59,9 @@ public class KaiaToolTip {
             Component comp = tooltip.get(i);
             String text = comp.getString();
 
-            if (text.contains("donoverdadeiro")) {
+            if (text.endsWith("donoverdadeiro")) {
                 tooltip.set(i, buildTrueOwnerLine(lang));
-            } else if (text.contains("dono") && stack.getTag() != null) {
+            } else if (text.endsWith("dono") && stack.getTag() != null) {
                 tooltip.set(i, buildCurrentOwnerLine(stack, player, lang));
             } else if (text.contains(attackDamageName) || text.contains("Attack Damage")) {
                 tooltip.set(i, buildUnintelligible("kaia.damage"));
@@ -103,7 +103,14 @@ public class KaiaToolTip {
             String lang = Minecraft.getInstance().getLanguageManager().getSelected();
             return buildTrueFormName(lang);
         } else {
-            return buildColored("Kaia", COLORS, currentColorForNameItemKaia);
+            // 1.12.2 used i*50 multiplier so adjacent chars have very different colors
+            MutableComponent result = Component.empty();
+            String str = "Kaia";
+            for (int i = 0; i < str.length(); i++) {
+                int idx = (currentColorForNameItemKaia + (i * 50)) % COLORS.length;
+                result.append(Component.literal(String.valueOf(str.charAt(i))).withStyle(COLORS[idx]));
+            }
+            return result;
         }
     }
 

@@ -6,6 +6,9 @@ import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.UtilityHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,29 +24,16 @@ public abstract class MixinEntity implements IEntity {
 
     // TODO: re-enable when verified safe in 1.20.1 — prevents external mods from
     // changing a player's UUID (would cause Kaia to not recognize them as owner).
-    // Disabled: may interfere with legitimate UUID operations in 1.20.1.
     //
     // @Inject(method = "setUUID(Ljava/util/UUID;)V", at = @At("HEAD"), cancellable = true)
-    // private void preventUuidChange(UUID uuid, CallbackInfo ci) {
-    //     Entity entity = (Entity)(Object)this;
-    //     if (entity instanceof Player && entity.getUUID() != null
-    //             && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
-    //         ci.cancel();
-    // }
+    // private void preventUuidChange(UUID uuid, CallbackInfo ci) { ... }
 
     // TODO: re-enable when verified safe in 1.20.1 — prevents external mods from
-    // teleporting Kaia holders into the void (forced teleport abuse).
-    // Disabled: may interfere with legitimate teleport mechanics in 1.20.1.
+    // teleporting Kaia holders into the void.
     //
     // @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"), cancellable = true)
-    // private void preventVoidTeleport(double x, double y, double z, CallbackInfo ci) {
-    //     Entity entity = (Entity)(Object)this;
-    //     if (y < -10 && KaiaUtil.hasInInventoryKaia(entity)
-    //             && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
-    //         ci.cancel();
-    // }
+    // private void preventVoidTeleport(double x, double y, double z, CallbackInfo ci) { ... }
 
-    // kill() bypasses hurt() — block it for Kaia players
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)
     private void preventKill(CallbackInfo ci) {
         Entity entity = (Entity)(Object)this;
@@ -51,45 +41,27 @@ public abstract class MixinEntity implements IEntity {
             ci.cancel();
     }
 
-    // Prevent fire from sticking to Kaia holders at the source — cleaner than clearing every tick.
-    // Note: this does NOT block setRemainingFireTicks when the Kaia itself sets fire on mobs.
     @Inject(method = "setRemainingFireTicks", at = @At("HEAD"), cancellable = true)
     private void preventFireOnKaia(int ticks, CallbackInfo ci) {
-        if (ticks <= 0) return; // allow clearing fire
+        if (ticks <= 0) return;
         Entity entity = (Entity)(Object)this;
         if (entity instanceof Player && KaiaUtil.hasInInventoryKaia(entity))
             ci.cancel();
     }
 
-    /**
-     * Port of 1.12.2 MixinEntity.rayTrace() @Overwrite:
-     * interactLiquid=true → liquids stop the ray trace → crosshair selects liquid blocks
-     *                        → player can target and break them.
-     * interactLiquid=false (default) → vanilla behaviour (liquids ignored by ray trace).
-     *
-     * In 1.20.1, Entity.pick(range, partialTick, waterHit) replaces rayTrace().
-     * waterHit=false (vanilla default) → ClipContext.Fluid.NONE → liquids transparent.
-     * waterHit=true                   → ClipContext.Fluid.SOURCE_ONLY → liquids solid.
-     * We force waterHit=true when interactLiquid=true on the main-hand Kaia.
-     */
     @Inject(method = "pick", at = @At("HEAD"), cancellable = true)
     private void interactLiquidRayTrace(double range, float partialTick, boolean waterHit,
-            CallbackInfoReturnable<net.minecraft.world.phys.HitResult> cir) {
+            CallbackInfoReturnable<HitResult> cir) {
         Entity entity = (Entity)(Object)this;
         if (!(entity instanceof Player player)) return;
         KaiaUtil.findKaiaInMainHand(player).ifPresent(kaia -> {
-            if (kaia.getBoolean(NbtBooleanValues.interactLiquid)) {
-                net.minecraft.world.phys.Vec3 eye = entity.getEyePosition(partialTick);
-                net.minecraft.world.phys.Vec3 look = entity.getViewVector(partialTick);
-                net.minecraft.world.phys.Vec3 end = eye.add(
-                        look.x * range, look.y * range, look.z * range);
-                cir.setReturnValue(entity.level().clip(
-                        new net.minecraft.world.level.ClipContext(
-                                eye, end,
-                                net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                                net.minecraft.world.level.ClipContext.Fluid.ANY,
-                                entity)));
-            }
+            if (!kaia.getBoolean(NbtBooleanValues.interactLiquid)) return;
+
+            Vec3 eye = entity.getEyePosition(partialTick);
+            Vec3 look = entity.getViewVector(partialTick);
+            Vec3 end = eye.add(look.x * range, look.y * range, look.z * range);
+            cir.setReturnValue(entity.level().clip(
+                    new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, entity)));
         });
     }
 

@@ -560,7 +560,13 @@ public final class KaiaUtil {
         } else {
             ServerLevel level = (ServerLevel) player.level();
             MiningResult result = collectBlockDrops(player, new BlockPos[]{pos}, kaia);
-            level.removeBlock(pos, false);
+            // removeBlock() uses fluidState.createLegacyBlock() which keeps fluid blocks in place.
+            // For fluid blocks, force AIR directly — same as 1.12.2's destroyBlock() behaviour.
+            if (!level.getFluidState(pos).isEmpty()) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            } else {
+                level.removeBlock(pos, false);
+            }
             spawnXP(level, pos, (int) result.xp());
             deliverDropsToPlayer(player, result.drops(), kaia, pos);
         }
@@ -605,7 +611,7 @@ public final class KaiaUtil {
                 int end = Math.min(idx + 1000, toBreak.size());
                 for (; idx < end; idx++) {
                     BlockPos bp = toBreak.get(idx);
-                    if (useFast)
+                    if (useFast || !level.getFluidState(bp).isEmpty())
                         level.setBlock(bp, Blocks.AIR.defaultBlockState(), 3);
                     else
                         level.removeBlock(bp, false);

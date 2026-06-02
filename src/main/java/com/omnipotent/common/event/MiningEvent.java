@@ -20,7 +20,7 @@ public class MiningEvent {
         if (!KaiaUtil.withKaiaMainHand(player)) return;
 
         KaiaUtil.decideBreakBlock((ServerPlayer) player, event.getPos());
-        event.setCanceled(true); // prevent vanilla from starting a parallel break
+        event.setCanceled(true);
     }
 
 }

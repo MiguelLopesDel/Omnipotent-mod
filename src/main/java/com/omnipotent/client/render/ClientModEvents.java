@@ -18,5 +18,6 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Omnipotent.CUSTOM_LIGHTNING.get(), RainbowLightningRenderer::new);
+        event.registerEntityRenderer(Omnipotent.KAIA_ENTITY.get(), RenderKaia::new);
     }
 }

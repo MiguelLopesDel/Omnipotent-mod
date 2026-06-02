@@ -32,7 +32,7 @@ import org.slf4j.Logger;
 @Mod(Omnipotent.MODID)
 public class Omnipotent {
     public static final String MODID = "omnipotent";
-    public static final String NAME = "Omnipotent Mod";
+    public static final String OMNIPOTENT_NAME = "Omnipotent Mod";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     // === Dimension key ===
@@ -80,7 +80,7 @@ public class Omnipotent {
 
     public static final RegistryObject<CreativeModeTab> KAIA_TAB =
             CREATIVE_TABS.register("omnipotent", () -> CreativeModeTab.builder()
-                    .title(UtilityHelper.coloringRainbow("Omnipotent Mod", 50))
+                    .title(Component.literal(OMNIPOTENT_NAME))
                     .icon(() -> new ItemStack(KAIA.get()))
                     .displayItems((params, output) -> output.accept(KAIA.get()))
                     .build());
@@ -109,8 +109,10 @@ public class Omnipotent {
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.util.TickScheduler());
         MinecraftForge.EVENT_BUS.register(new SealedDimensionEvents());
         MinecraftForge.EVENT_BUS.register(new com.omnipotent.common.event.SpawnControlEvent());
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent()));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+            MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent());
+            MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.EventPlayerNameFormat());
+        });
 
         LOGGER.info("Omnipotent mod loaded.");
     }

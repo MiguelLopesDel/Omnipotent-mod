@@ -5,6 +5,7 @@ import com.omnipotent.client.gui.KaiaPlayerManagerScreen;
 import com.omnipotent.common.item.Kaia;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaNbtPacket;
+import com.omnipotent.common.network.packets.MoveAndBanItemsPacket;
 import com.omnipotent.common.network.packets.OpenBackpackPacket;
 import com.omnipotent.common.network.packets.ReturnKaiaPacket;
 import com.omnipotent.constant.NbtBooleanValues;
@@ -51,6 +52,15 @@ public class KeyEventHandler {
 
         if (ModKeybindings.GET_KAIA_BETWEEN_SAVES.consumeClick())
             NetworkRegister.sendToServer(new KaiaNbtPacket("getKaiaBetweenSaves", false));
+
+        // Ctrl+H — move all inventory items into Kaia backpack (requires Kaia anywhere)
+        if (event.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS
+                && event.getKey() == org.lwjgl.glfw.GLFW.GLFW_KEY_H
+                && (event.getModifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0
+                && (kaiaInMain || kaiaInOff)) {
+            NetworkRegister.sendToServer(new MoveAndBanItemsPacket());
+            return;
+        }
 
         // All remaining keys require Kaia in MAIN hand
         if (!kaiaInMain) return;

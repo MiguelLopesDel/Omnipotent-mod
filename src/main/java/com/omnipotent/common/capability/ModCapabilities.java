@@ -87,21 +87,18 @@ public class ModCapabilities {
         }
 
         @Override
+        @SuppressWarnings("unchecked")
         public CompoundTag serializeNBT() {
-            // Delegate to instance serialization via known-capability dispatch
-            if (instance instanceof com.omnipotent.common.capability.kaiacap.KaiaBrandItems k)
-                return k.serializeNBT();
-            if (instance instanceof BlockModePlayer b)
-                return b.serializeNBT();
+            if (instance instanceof net.minecraftforge.common.util.INBTSerializable<?> s)
+                return (CompoundTag) ((net.minecraftforge.common.util.INBTSerializable<CompoundTag>) s).serializeNBT();
             return new CompoundTag();
         }
 
         @Override
+        @SuppressWarnings("unchecked")
         public void deserializeNBT(CompoundTag tag) {
-            if (instance instanceof com.omnipotent.common.capability.kaiacap.KaiaBrandItems k)
-                k.deserializeNBT(tag);
-            else if (instance instanceof BlockModePlayer b)
-                b.deserializeNBT(tag);
+            if (instance instanceof net.minecraftforge.common.util.INBTSerializable<?>)
+                ((net.minecraftforge.common.util.INBTSerializable<CompoundTag>) instance).deserializeNBT(tag);
         }
     }
 }

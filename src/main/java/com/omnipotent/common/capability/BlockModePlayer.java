@@ -2,7 +2,7 @@ package com.omnipotent.common.capability;
 
 import net.minecraft.nbt.CompoundTag;
 
-public class BlockModePlayer implements IBlockMode {
+public class BlockModePlayer implements IBlockMode, net.minecraftforge.common.util.INBTSerializable<CompoundTag> {
 
     private boolean blockCreativeMode;
     private boolean blockNoEditMode;

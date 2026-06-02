@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 
-public class KaiaBrandItems implements IKaiaBrand {
+public class KaiaBrandItems implements IKaiaBrand, net.minecraftforge.common.util.INBTSerializable<CompoundTag> {
 
     private final List<ItemStack> kaias        = new ArrayList<>();
     private final List<String>    summonedUUIDs = new ArrayList<>();

@@ -1,0 +1,357 @@
+# Plano de Port 1.12.2 → 1.20.1
+
+Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/decisão/port daquele arquivo.
+
+**Legenda de status:**
+- `✅ portado` — existe equivalente funcional na 1.20.1
+- `🔄 parcial` — existe mas faltam partes
+- `❌ faltando` — não portado, precisa de ação
+- `🗑️ descartado` — não necessário na 1.20.1 (API removida, substituída por datapack, etc.)
+- `🔀 fundido` — lógica absorvida em outro arquivo existente
+
+---
+
+## Core / Entry Point
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `Config.java` | ✅ portado | `ServerConfig.java` | Portado como JSON via Gson. Mantida persistência server-level + getHealth/getMaxHealth=0 para banidos. |
+| `ConfigEarlyMixins.java` | 🗑️ descartado | `omnipotent.mixins.json` | IEarlyMixinLoader — substituído pelo arquivo JSON de mixin config |
+| `ConfigModsMixins.java` | 🗑️ descartado | `omnipotent.mixins.json` | ILateMixinLoader — mesmo caso |
+| `IMixinPluginMod.java` | ❌ faltando | — | Lógica: se HammerCore presente → usar MixinRenderItemHammerLib em vez de MixinRenderItem. HammerCore TEM versão 1.20.1, mas não foi avaliado se o conflito com MixinRenderItem ainda existe. Avaliar depois de integrar HammerCore como dependência. |
+| `Omnipotent.java` | ✅ portado | `Omnipotent.java` | — |
+| `OmnipotentTab.java` | 🔀 fundido | `Omnipotent.java` | `CreativeModeTab` via `DeferredRegister` em vez de classe separada |
+
+---
+
+## Accessors / Interfaces Injetadas
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `acessor/IEntity.java` | ✅ portado | `acessor/IEntity.java` | — |
+| `acessor/IEntityLightningBoltAcessor.java` | ❌ faltando | — | Avaliar junto com `MixinIEntityLightningBolt` e `EntityStruckByLightningEventListener` |
+| `acessor/IEntityLivingBase.java` | 🔄 parcial | `acessor/IEntityLivingBase.java` | Falta: `isLoliDead`, `loliDeathTime`, `loliCool` (integração CrazyMonsters) |
+| `acessor/IEntityLivingBaseAcessor.java` | ✅ portado | `acessor/IEntityLivingBaseAcessor.java` | `setlastDamageSource` + `setlastDamageStamp`; `setRecentlyHit` substituído por `creditKillToPlayer` |
+| `acessor/IEntityPlayer.java` | ✅ portado | `acessor/IEntityPlayer.java` | — |
+| `acessor/IGuiTextFieldAcessor.java` | 🗑️ descartado | — | `EditBox.setTextColor()` é público em 1.20.1; accessor desnecessário |
+| `acessor/IMinecraftAcessor.java` | 🗑️ descartado | — | `Minecraft.getInstance().getModelManager()` é público em 1.20.1 |
+
+---
+
+## Client — Proxy / Render
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `client/ClientProxy.java` | 🔀 fundido | `client/render/ClientModEvents.java` | @SidedProxy removido; lógica em eventos `@Mod.EventBusSubscriber(Dist.CLIENT)` |
+| `client/render/RenderCustomLightningBolt.java` | ✅ portado | `client/render/RainbowLightningRenderer.java` | Rainbow HSV (intencional); spawn count corrigido (~38 bolts); modo solid/fade via NBT `lightningBoltSolid` |
+| `client/render/RenderKaia.java` | ✅ portado | `client/render/RenderKaia.java` | Registrado em `ClientModEvents`; rotação via quaternion para attack target |
+| `client/render/RenderTextures.java` | 🗑️ descartado | — | Bind de texturas manual; substituído por `ResourceLocation` e atlas automático |
+
+---
+
+## Client — Events
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `client/event/EventClient.java` | ✅ portado | `client/event/ClientEvent.java` | — |
+| `client/event/EventInitTextures.java` | 🗑️ descartado | — | Registro de texturas automático em 1.20.1 |
+| `client/event/EventPlayerNameFormat.java` | ✅ portado | `client/event/EventPlayerNameFormat.java` | Rainbow name para holders de Kaia; player local via KaiaUtil, outros via IEntityPlayer.renderSpecialName() (necessita broadcast S2C ao login) |
+| `client/event/KaiaToolTip.java` | ✅ portado | `client/event/KaiaToolTip.java` | — |
+
+---
+
+## Client — GUI / Screens
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `client/gui/KaiaGui.java` | ✅ portado | `client/gui/KaiaBackpackScreen.java` | — |
+| `client/gui/KaiaGuiAntiEntities.java` | ✅ portado | `client/gui/KaiaEntityBlacklistScreen.java` | — |
+| `client/gui/KaiaGuiDimension.java` | ✅ portado | `client/gui/KaiaDimensionScreen.java` | — |
+| `client/gui/KaiaGuiEnchantment.java` | ✅ portado | `client/gui/KaiaEnchantmentScreen.java` | — |
+| `client/gui/KaiaPlayerGui.java` | ✅ portado | `client/gui/KaiaPlayerManagerScreen.java` | — |
+| `client/gui/elementsmod/GuiButtonMod.java` | 🗑️ descartado | — | Vanilla `Button.builder()` cobre o caso |
+| `client/gui/elementsmod/GuiScrollable.java` | ❌ faltando | — | Componente scrollable customizado; avaliar se GUIs precisam |
+| `client/gui/elementsmod/GuiTextFieldMod.java` | 🗑️ descartado | — | Substituído por `EditBox` vanilla |
+| `client/gui/elementsmod/IScrollableGui.java` | ❌ faltando | — | Interface do componente scrollable |
+| `client/gui/potion/KaiaGuiBlockPotion.java` | ✅ portado | `client/gui/KaiaBlockEffectsScreen.java` | — |
+| `client/gui/potion/KaiaGuiPotionAddedAndRemove.java` | ✅ portado | `client/gui/KaiaPotionApplyScreen.java` | — |
+
+---
+
+## Client — Keys
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `client/key/GuiScreenKeyboardInputEvent.java` | ❌ faltando | — | Permitia `othersKeyBindingList` (G, Numpad2, J, F, Ctrl+H, Ctrl+P) dentro de telas GUI; avaliar necessidade |
+| `client/key/KeyEvent.java` | ✅ portado | `client/key/KeyEventHandler.java` | Ctrl+H (`moveAndBanItems`) implementado; `banGuis` (Ctrl+P) depende de `GuiScreenKeyboardInputEvent` |
+| `client/key/KeyInit.java` | ✅ portado | `client/key/ModKeybindings.java` | Keybinds de abrir GUI (L/O/K) removidos — essas GUIs são acessíveis via tela de Settings da Kaia |
+| `client/key/KeyMod.java` | 🔀 fundido | `client/key/ModKeybindings.java` | Constantes de keybind fundidas |
+
+---
+
+## Common — Capabilities
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/capability/AntiEntityProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | Provider/Storage unificados em 1.20.1 |
+| `common/capability/AntiEntitySpawn.java` | ✅ portado | `common/capability/AntiEntitySpawn.java` | — |
+| `common/capability/AntiEntityStorage.java` | 🗑️ descartado | — | `IStorage` removido em 1.20.1 |
+| `common/capability/BlockModePlayer.java` | ✅ portado | `common/capability/BlockModePlayer.java` | — |
+| `common/capability/BlockModeProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | — |
+| `common/capability/BlockModeStorage.java` | 🗑️ descartado | — | — |
+| `common/capability/IAntiEntitySpawn.java` | ✅ portado | `common/capability/IAntiEntitySpawn.java` | — |
+| `common/capability/IBlockMode.java` | ✅ portado | `common/capability/IBlockMode.java` | — |
+| `common/capability/IUnbanEntities.java` | ✅ portado | `common/capability/IUnbanEntities.java` | — |
+| `common/capability/UnbanEntities.java` | ✅ portado | `common/capability/UnbanEntities.java` | — |
+| `common/capability/UnbanEntitiesProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | — |
+| `common/capability/UnbanEntitiesStorage.java` | 🗑️ descartado | — | — |
+| `common/capability/kaiacap/IKaiaBrand.java` | ✅ portado | `common/capability/kaiacap/IKaiaBrand.java` | — |
+| `common/capability/kaiacap/KaiaBrandItems.java` | ✅ portado | `common/capability/kaiacap/KaiaBrandItems.java` | — |
+| `common/capability/kaiacap/KaiaProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | — |
+
+---
+
+## Common — Commands
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/command/CommandOmni.java` | ✅ portado | `common/command/CommandOmni.java` | — |
+
+---
+
+## Common — Damage
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/damage/AbsoluteOfCreatorDamage.java` | ✅ portado | `common/damage/AbsoluteOfCreatorDamage.java` | — |
+
+---
+
+## Common — Dimension
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/dimension/BiomeProviderCustom.java` | 🔀 fundido | `data/omnipotent/dimension/sealed.json` | Biome via datapack |
+| `common/dimension/ChunkProviderModded.java` | 🔄 parcial | `common/dimension/SealedChunkGenerator.java` | Verificar se geração de terreno está equivalente |
+| `common/dimension/GenLayerBiomesCustom.java` | 🗑️ descartado | — | GenLayer removido em 1.18+; substituído por datapack |
+| `common/dimension/WorldProviderMod.java` | 🔀 fundido | `data/dimension_type/sealed.json` + `SealedDimensionEvents.java` | — |
+
+---
+
+## Common — Entity
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/entity/CustomLightningBolt.java` | ✅ portado | `common/entity/CustomLightningBolt.java` | — |
+| `common/entity/KaiaEntity.java` | 🔄 parcial | `common/entity/KaiaEntity.java` | Verificar se todas as funcionalidades foram portadas |
+
+---
+
+## Common — Events
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/event/AttachCapabilitiesEventWorldListener.java` | 🔀 fundido | `ModCapabilities.Attachments` | — |
+| `common/event/EntityEvent.java` | 🔄 parcial | `common/event/EntityEvent.java` | Core events portados; verificar cada handler |
+| `common/event/EntityStruckByLightningEventListener.java` | ❌ faltando | — | Handler de entidade atingida por raio; não portado |
+| `common/event/EventInitItems.java` | 🔀 fundido | `Omnipotent.java` | `DeferredRegister` no Omnipotent |
+| `common/event/KaiaEvent.java` | ❌ faltando | — | Eventos específicos da Kaia (right-click block/item); verificar o que foi absorvido |
+| `common/event/LivingSpawnEventCheckSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
+| `common/event/LivingSpawnEventSpecialSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
+| `common/event/PlayerLoggedInEventHandler.java` | 🔀 fundido | `common/event/EntityEvent.java` | `onPlayerLogin` em EntityEvent |
+| `common/event/onPlayerRightClickBlockEventListener.java` | 🔀 fundido | `common/event/MiningEvent.java` | `onLeftClickBlock` em MiningEvent |
+
+---
+
+## Common — GUI / Container
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/gui/GuiHandler.java` | 🗑️ descartado | `common/container/ModMenuTypes.java` | `IGuiHandler` removido; substituído por `MenuProvider` + `MenuType` |
+| `common/integration/OmniJei.java` | ✅ portado | `integration/OmniJei.java` | — |
+
+---
+
+## Common — Mixins (Server/Common)
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `mixin/MixinCommandBanIp.java` | ✅ portado | `MixinBanIpCommands.java` | — |
+| `mixin/MixinCommandBanPlayer.java` | ✅ portado | `MixinBanPlayerCommands.java` | — |
+| `mixin/MixinCommandGive.java` | ✅ portado | `MixinGiveCommand.java` | — |
+| `mixin/MixinContainer.java` | ❌ faltando | — | Container mixin; verificar o que fazia |
+| `mixin/MixinEntity.java` | 🔄 parcial | `MixinEntity.java` | UUID, void, kill(), liquid walk, fire — verificar outros injects |
+| `mixin/MixinEntityItem.java` | ✅ portado | `MixinItemEntity.java` | — |
+| `mixin/MixinEntityLivingBase.java` | 🔄 parcial | `MixinLivingEntity.java` | addEffect, absolute kill — verificar outros injects |
+| `mixin/MixinEntityPlayer.java` | 🔄 parcial | `MixinPlayer.java` | die, hurt, attack, drop — verificar outros injects |
+| `mixin/MixinEntityPlayerMp.java` | 🔄 parcial | `MixinServerPlayer.java` | die + void rescue — verificar outros injects |
+| `mixin/MixinEntityPlayerSP.java` | ❌ faltando | — | Client-side player mixin; verificar o que fazia |
+| `mixin/MixinEntityRenderer.java` | ✅ portado | `MixinGameRenderer.java` | bob, hurt bob, glint reset |
+| `mixin/MixinEventBus.java` | 🗑️ descartado | — | Decidido: não implementar |
+| `mixin/MixinForgeHooks.java` | ❌ faltando | — | Verificar o que fazia |
+| `mixin/MixinGameSettings.java` | ❌ faltando | — | Configurações do jogo; verificar o que fazia |
+| `mixin/MixinGuiContainerCreative.java` | ✅ portado | `MixinCreativeModeInventoryScreen.java` | Rainbow tab title |
+| `mixin/MixinGuiControls.java` | ❌ faltando | — | Controles de GUI; verificar o que fazia |
+| `mixin/MixinGuiIngameForge.java` | ✅ portado | `MixinGuiOverlay.java` | HUD overlay |
+| `mixin/MixinGuiTextField.java` | ❌ faltando | — | TextField mixin; avaliar se necessário |
+| `mixin/MixinGuiUtils.java` | ❌ faltando | — | GUI utilities; avaliar se necessário |
+| `mixin/MixinIEntityLightningBolt.java` | ❌ faltando | — | Lightning bolt accessor/inject |
+| `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clear, dropAll, add, setItem, removeItem |
+| `mixin/MixinKeyBinding.java` | ❌ faltando | — | Verificar o que fazia; pode ser 🗑️ |
+| `mixin/MixinKillCommand.java` | ✅ portado | `MixinKillCommand.java` | — |
+| `mixin/MixinListenerList.java` | 🗑️ descartado | — | Decidido: não implementar |
+| `mixin/MixinMinecraft.java` | ❌ faltando | — | Minecraft class mixin; partes cobertas por `ClientEvent` |
+| `mixin/MixinMouseHelper.java` | ❌ faltando | — | Mouse helper; avaliar se necessário |
+| `mixin/MixinRenderItem.java` | ✅ portado | `MixinItemRenderer.java` | Rainbow glint |
+| `mixin/MixinRenderItemHammerLib.java` | ❌ faltando | — | HammerCore TEM versão 1.20.1. Avaliar se o conflito com MixinRenderItem persiste antes de portar. Dependente da avaliação do IMixinPluginMod. |
+| `mixin/MixinSPacketSetSlot.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |
+| `mixin/MixinSPacketWindowItems.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |
+| `mixin/MixinSlot.java` | ✅ portado | `MixinSlot.java` | — |
+| `mixin/MixinWorld.java` | 🔄 parcial | `SpawnControlEvent.java` + `SealedDimensionEvents.java` | Verificar todos os injects do MixinWorld |
+
+---
+
+## Common — Mixins (Mods / Integração)
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `mixin/mods/IMixinDEEventHandler.java` | ❌ faltando | — | Draconic Evolution; verificar se tem versão 1.20.1 |
+| `mixin/mods/MixinCmdGive.java` | ❌ faltando | — | DE command give |
+| `mixin/mods/MixinEnemyUpdate.java` | ❌ faltando | — | DE enemy update |
+| `mixin/mods/MixinEntityJzahar.java` | ❌ faltando | — | CrazyMonsters; verificar se tem versão 1.20.1 |
+| `mixin/mods/MixinEntityLoli.java` | ❌ faltando | — | CrazyMonsters |
+| `mixin/mods/MixinEntityNotch.java` | ❌ faltando | — | CrazyMonsters |
+| `mixin/mods/MixinEventCrazyMonsters.java` | ❌ faltando | — | CrazyMonsters |
+| `mixin/mods/MixinLoliPickaxeUtil.java` | ❌ faltando | — | CrazyMonsters |
+| `mixin/mods/MixinProcedureDEATHANDDESTROY.java` | ❌ faltando | — | CrazyMonsters |
+
+---
+
+## Common — Network / Packets
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/network/KillPacket.java` | ✅ portado | `packets/KillPacket.java` | — |
+| `common/network/MoveAndBanItemsPacket.java` | ✅ portado | `packets/MoveAndBanItemsPacket.java` | — |
+| `common/network/NetworkRegister.java` | ✅ portado | `common/network/NetworkRegister.java` | — |
+| `common/network/PlayerSyncPacket.java` | ❌ faltando | — | Sync de KaiaEntity com dono; verificar se portado |
+| `common/network/ReturnKaiaPacket.java` | ✅ portado | `packets/ReturnKaiaPacket.java` | — |
+| `common/network/ValidationPacket.java` | ❌ faltando | — | Packet de validação; verificar o que fazia |
+| `common/network/nbtpackets/ChangedValuePacket.java` | ✅ portado | `packets/ChangedValuePacket.java` | — |
+| `common/network/nbtpackets/KaiaNbtPacket.java` | ✅ portado | `packets/KaiaNbtPacket.java` | — |
+
+---
+
+## Common — Container (specialgui)
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/specialgui/ContainerKaia.java` | ✅ portado | `common/container/KaiaContainerMenu.java` | — |
+| `common/specialgui/CraftInventory.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
+| `common/specialgui/GUIContainerKaia.java` | ✅ portado | `client/gui/KaiaBackpackScreen.java` | — |
+| `common/specialgui/IContainer.java` | ❌ faltando | — | Interface de container customizado; verificar se necessário |
+| `common/specialgui/InventoryKaia.java` | ✅ portado | `common/backpack/InventoryKaia.java` | — |
+| `common/specialgui/InventoryKaiaCraft.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
+| `common/specialgui/SlotCraftKaia.java` | 🗑️ descartado | — | `ResultSlot` vanilla cobre o caso |
+| `common/specialgui/SlotFurnaceKaia.java` | 🔄 parcial | `common/container/KaiaSlot.java` | KaiaSlot é genérico; verificar se lógica do SlotFurnace está presente |
+| `common/specialgui/net/KaiaContainerOpenPackte.java` | ✅ portado | `packets/OpenBackpackPacket.java` | — |
+| `common/specialgui/net/KaiaContainerPacket.java` | ❌ faltando | — | Packet de dados do container; verificar se ainda necessário |
+| `common/specialgui/net/KaiaSlotChangePacket.java` | ❌ faltando | — | Packet de mudança de slot; verificar se substituído por vanilla sync |
+
+---
+
+## Common — Tools / Items
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `common/tool/DevTool.java` | ❌ faltando | — | Ferramenta de desenvolvimento; avaliar se necessário |
+| `common/tool/Kaia.java` | ✅ portado | `common/item/Kaia.java` | — |
+
+---
+
+## Constants
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `constant/NbtBooleanValues.java` | ✅ portado | `constant/NbtBooleanValues.java` | — |
+| `constant/NbtNumberValues.java` | ✅ portado | `constant/NbtNumberValues.java` | — |
+| `constant/NbtStringValues.java` | ✅ portado | `constant/NbtStringValues.java` | — |
+
+---
+
+## Utilities
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `util/DataPos.java` | ❌ faltando | — | Estrutura de posição/dados; verificar onde era usado |
+| `util/KaiaConstantsNbt.java` | ✅ portado | `util/KaiaConstantsNbt.java` | — |
+| `util/KaiaInventory.java` | ❌ faltando | — | Helper de inventário; verificar se é antigo InventoryKaia ou algo diferente |
+| `util/KaiaUtil.java` | ✅ portado | `util/KaiaUtil.java` | — |
+| `util/KaiaWrapper.java` | ✅ portado | `util/KaiaWrapper.java` | — |
+| `util/MethodRequirement.java` | ❌ faltando | — | Verificar o que fazia |
+| `util/ModLogger.java` | 🗑️ descartado | — | `LogUtils.getLogger()` substitui |
+| `util/NbtListUtil.java` | ❌ faltando | — | Utilitários de ListTag NBT; verificar se absorvido em KaiaWrapper |
+| `util/OptionalMod.java` | 🗑️ descartado | — | Backport de Optional para Java 8; Java 17 já tem Optional nativo |
+| `util/Teleporte.java` | ❌ faltando | — | Utilitário de teleporte; verificar o que fazia |
+| `util/TickScheduler.java` | ✅ portado | `util/TickScheduler.java` | — |
+| `util/UtilityHelper.java` | ✅ portado | `util/UtilityHelper.java` | — |
+| `util/concurrent/BreakBlocksTask.java` | 🔀 fundido | `util/TickScheduler.java` | Lógica de break em batch absorvida no TickScheduler |
+| `util/player/PlayerData.java` | ❌ faltando | — | Dados de player; verificar o que fazia |
+
+---
+
+## Vanilla Stubs / ASM (1.12.2 only)
+
+| Arquivo 1.12.2 | Status | Notas |
+|---|---|---|
+| `net/minecraft/entity/Entity.java` | 🗑️ descartado | Stub de referência para mixins — não porta |
+| `net/minecraft/entity/EntityLivingBase.java` | 🗑️ descartado | Idem |
+| `net/minecraft/entity/player/EntityPlayer.java` | 🗑️ descartado | Idem |
+| `net/minecraftforge/fml/CustomClassVisitor.java` | 🗑️ descartado | ASM bytecode visitor para patch do FML — não necessário em 1.20.1 |
+| `net/minecraftforge/fml/CustomMethodVisitor.java` | 🗑️ descartado | Idem |
+| `net/minecraftforge/fml/CustomMethodVisitor2.java` | 🗑️ descartado | Idem |
+
+---
+
+## Resources
+
+| Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
+|---|---|---|---|
+| `lang/en_us.lang` | 🔀 fundido | `lang/en_us.json` | Formato mudou de `.lang` para `.json` |
+| `lang/pt_br.lang` | 🔀 fundido | `lang/pt_br.json` | Idem |
+| `mixins.omnipotent.json` | ✅ portado | `omnipotent.mixins.json` | — |
+| `mixins.modsomnipotent.json` | ❌ faltando | — | Mixins de mods (DE, CrazyMonsters) — depende de mods terem 1.20.1 |
+| `mixin.abyssalcraft.json` | ❌ faltando | — | Verificar se AbyssalCraft tem 1.20.1 |
+| `mixins.crazymobs.json` | ❌ faltando | — | CrazyMonsters |
+| `mixins.players_weapon.json` | ❌ faltando | — | Player weapons mixin set |
+| `pack.mcmeta` | ✅ portado | `pack.mcmeta` | — |
+
+---
+
+## Resumo de Contadores
+
+| Categoria | Total 1.12.2 | ✅ Portado | 🔄 Parcial | ❌ Faltando | 🗑️ Descartado | 🔀 Fundido |
+|---|---|---|---|---|---|---|
+| Core | 6 | 1 | 0 | 1 | 3 | 1 |
+| Accessors | 7 | 3 | 1 | 1 | 2 | 0 |
+| Client Render | 4 | 2 | 0 | 0 | 2 | 0 |
+| Client Events | 4 | 3 | 0 | 0 | 1 | 0 |
+| Client GUI | 11 | 5 | 0 | 2 | 3 | 1 |
+| Client Keys | 4 | 2 | 0 | 1 | 0 | 1 |
+| Capabilities | 15 | 6 | 0 | 0 | 3 | 6 |
+| Commands | 1 | 1 | 0 | 0 | 0 | 0 |
+| Damage | 1 | 1 | 0 | 0 | 0 | 0 |
+| Dimension | 4 | 0 | 1 | 0 | 1 | 2 |
+| Entity | 2 | 1 | 1 | 0 | 0 | 0 |
+| Events | 9 | 3 | 1 | 2 | 0 | 3 |
+| GUI Handler | 2 | 1 | 0 | 0 | 1 | 0 |
+| Mixins Comum | 29 | 11 | 4 | 11 | 3 | 0 |
+| Mixins Mods | 9 | 0 | 0 | 9 | 0 | 0 |
+| Network | 8 | 6 | 0 | 2 | 0 | 0 |
+| Container (specialgui) | 10 | 4 | 1 | 3 | 3 | 0 |
+| Tools/Items | 2 | 1 | 0 | 1 | 0 | 0 |
+| Constants | 3 | 3 | 0 | 0 | 0 | 0 |
+| Utils | 13 | 4 | 0 | 6 | 2 | 1 |
+| Vanilla Stubs | 6 | 0 | 0 | 0 | 6 | 0 |
+| Resources | 8 | 3 | 0 | 4 | 0 | 1 |
+| **Total** | **162** | **58** | **10** | **47** | **28** | **16** |

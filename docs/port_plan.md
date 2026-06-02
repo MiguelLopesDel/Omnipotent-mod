@@ -53,7 +53,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `client/event/EventClient.java` | ✅ portado | `client/event/ClientEvent.java` | — |
+| `client/event/EventClient.java` | ✅ portado | `client/event/ClientEvent.java` | `onLeftClickEmpty` vinha de `KaiaEvent` na 1.12.2; priority LOWEST e check null-screen corrigidos |
 | `client/event/EventInitTextures.java` | 🗑️ descartado | — | Registro de texturas automático em 1.20.1 |
 | `client/event/EventPlayerNameFormat.java` | ✅ portado | `client/event/EventPlayerNameFormat.java` | Rainbow name para holders de Kaia; player local via KaiaUtil, outros via IEntityPlayer.renderSpecialName() (necessita broadcast S2C ao login) |
 | `client/event/KaiaToolTip.java` | ✅ portado | `client/event/KaiaToolTip.java` | — |

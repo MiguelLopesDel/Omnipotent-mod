@@ -70,9 +70,9 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `client/gui/KaiaGuiEnchantment.java` | ✅ portado | `client/gui/KaiaEnchantmentScreen.java` | — |
 | `client/gui/KaiaPlayerGui.java` | ✅ portado | `client/gui/KaiaPlayerManagerScreen.java` | — |
 | `client/gui/elementsmod/GuiButtonMod.java` | 🗑️ descartado | — | Vanilla `Button.builder()` cobre o caso |
-| `client/gui/elementsmod/GuiScrollable.java` | ❌ faltando | — | Componente scrollable customizado; avaliar se GUIs precisam |
-| `client/gui/elementsmod/GuiTextFieldMod.java` | 🗑️ descartado | — | Substituído por `EditBox` vanilla |
-| `client/gui/elementsmod/IScrollableGui.java` | ❌ faltando | — | Interface do componente scrollable |
+| `client/gui/elementsmod/GuiScrollable.java` | 🔀 fundido | `client/gui/KaiaListScreen.java` | Base scrollable fundida em `KaiaListScreen`; `buildRows`/`renderEntries`/`mouseScrolled` substituem `addElements`/`renderElements`/`updateScrollOffset` |
+| `client/gui/elementsmod/GuiTextFieldMod.java` | 🗑️ descartado | — | Substituído por `EditBox` vanilla com `setResponder()` |
+| `client/gui/elementsmod/IScrollableGui.java` | 🔀 fundido | `client/gui/KaiaListScreen.java` | Interface fundida em `KaiaListScreen`; todos os métodos têm equivalente na base class |
 | `client/gui/potion/KaiaGuiBlockPotion.java` | ✅ portado | `client/gui/KaiaBlockEffectsScreen.java` | — |
 | `client/gui/potion/KaiaGuiPotionAddedAndRemove.java` | ✅ portado | `client/gui/KaiaPotionApplyScreen.java` | — |
 
@@ -336,7 +336,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Accessors | 7 | 3 | 1 | 1 | 2 | 0 |
 | Client Render | 4 | 2 | 0 | 0 | 2 | 0 |
 | Client Events | 4 | 3 | 0 | 0 | 1 | 0 |
-| Client GUI | 11 | 5 | 0 | 2 | 3 | 1 |
+| Client GUI | 11 | 5 | 0 | 0 | 3 | 3 |
 | Client Keys | 4 | 3 | 0 | 0 | 0 | 1 |
 | Capabilities | 15 | 6 | 0 | 0 | 3 | 6 |
 | Commands | 1 | 1 | 0 | 0 | 0 | 0 |

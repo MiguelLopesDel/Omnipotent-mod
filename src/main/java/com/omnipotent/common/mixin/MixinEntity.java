@@ -89,7 +89,6 @@ public abstract class MixinEntity implements IEntity {
                                 net.minecraft.world.level.ClipContext.Block.OUTLINE,
                                 net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY,
                                 entity)));
-                cir.cancel();
             }
         });
     }

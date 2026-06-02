@@ -3,18 +3,22 @@ package com.omnipotent.common.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.omnipotent.Omnipotent;
 import com.omnipotent.common.capability.ModCapabilities;
 import com.omnipotent.util.KaiaUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -36,6 +40,48 @@ import static net.minecraft.commands.Commands.literal;
 public class CommandOmni {
 
     private static final String OWNER_NAME = "gamerYToffi";
+
+    /**
+     * Filter omnipotent:kaia from /give tab-completion for non-owners.
+     * Port of 1.12.2 MixinCommandGive.getTabCompletions() which removed the item
+     * from the suggestion list for players who aren't gamerYToffi.
+     */
+    @SubscribeEvent
+    public static void filterGiveSuggestions(RegisterCommandsEvent event) {
+        try {
+            var root = event.getDispatcher().getRoot();
+            var give = root.getChild("give");
+            if (give == null) return;
+            var targets = give.getChild("targets");
+            if (targets == null) return;
+            var itemNode = targets.getChild("item");
+            if (!(itemNode instanceof ArgumentCommandNode<?, ?> argNode)) return;
+
+            Field f = ArgumentCommandNode.class.getDeclaredField("customSuggestions");
+            f.setAccessible(true);
+
+            @SuppressWarnings("unchecked")
+            var typedNode = (ArgumentCommandNode<CommandSourceStack, ?>) argNode;
+            @SuppressWarnings("unchecked")
+            SuggestionProvider<CommandSourceStack> original =
+                    (SuggestionProvider<CommandSourceStack>) f.get(typedNode);
+
+            f.set(typedNode, (SuggestionProvider<CommandSourceStack>) (ctx, builder) -> {
+                var base = original != null
+                        ? original.getSuggestions(ctx, builder)
+                        : typedNode.getType().listSuggestions(ctx, builder);
+                if (ctx.getSource().getTextName().equals(OWNER_NAME)) return base;
+                // Non-owner: remove omnipotent:kaia from suggestions
+                return base.thenApply(suggestions -> {
+                    var filtered = suggestions.getList().stream()
+                            .filter(s -> !s.getText().equals("omnipotent:kaia"))
+                            .collect(Collectors.toList());
+                    return new com.mojang.brigadier.suggestion.Suggestions(
+                            suggestions.getRange(), filtered);
+                });
+            });
+        } catch (Exception ignored) {}
+    }
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {

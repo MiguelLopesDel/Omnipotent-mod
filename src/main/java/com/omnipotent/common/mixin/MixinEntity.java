@@ -4,7 +4,6 @@ import com.omnipotent.acessor.IEntity;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.UtilityHelper;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -63,18 +62,33 @@ public abstract class MixinEntity implements IEntity {
     }
 
     /**
-     * interactLiquid=false → Kaia holder walks on liquid surface without being pushed.
-     * Hooks updateInWaterStateAndDoFluidPushing: when the flag is false, skip all
-     * fluid movement logic so the entity treats liquid surface like solid ground.
+     * Port of 1.12.2 MixinEntity.rayTrace() @Overwrite:
+     * interactLiquid=true → liquids stop the ray trace → crosshair selects liquid blocks
+     *                        → player can target and break them.
+     * interactLiquid=false (default) → vanilla behaviour (liquids ignored by ray trace).
+     *
+     * In 1.20.1, Entity.pick(range, partialTick, waterHit) replaces rayTrace().
+     * waterHit=false (vanilla default) → ClipContext.Fluid.NONE → liquids transparent.
+     * waterHit=true                   → ClipContext.Fluid.SOURCE_ONLY → liquids solid.
+     * We force waterHit=true when interactLiquid=true on the main-hand Kaia.
      */
-    @Inject(method = "updateInWaterStateAndDoFluidPushing()Z",
-            at = @At("HEAD"), cancellable = true)
-    private void walkOnFluid(CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "pick", at = @At("HEAD"), cancellable = true)
+    private void interactLiquidRayTrace(double range, float partialTick, boolean waterHit,
+            CallbackInfoReturnable<net.minecraft.world.phys.HitResult> cir) {
         Entity entity = (Entity)(Object)this;
         if (!(entity instanceof Player player)) return;
-        KaiaUtil.findKaiaInInventory(player).ifPresent(kaia -> {
-            if (!kaia.getBoolean(NbtBooleanValues.interactLiquid)) {
-                cir.setReturnValue(false);
+        KaiaUtil.findKaiaInMainHand(player).ifPresent(kaia -> {
+            if (kaia.getBoolean(NbtBooleanValues.interactLiquid)) {
+                net.minecraft.world.phys.Vec3 eye = entity.getEyePosition(partialTick);
+                net.minecraft.world.phys.Vec3 look = entity.getViewVector(partialTick);
+                net.minecraft.world.phys.Vec3 end = eye.add(
+                        look.x * range, look.y * range, look.z * range);
+                cir.setReturnValue(entity.level().clip(
+                        new net.minecraft.world.level.ClipContext(
+                                eye, end,
+                                net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                                net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY,
+                                entity)));
                 cir.cancel();
             }
         });

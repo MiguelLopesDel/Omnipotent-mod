@@ -159,7 +159,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `common/event/LivingSpawnEventCheckSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
 | `common/event/LivingSpawnEventSpecialSpawnListener.java` | ✅ portado | `common/event/SpawnControlEvent.java` | — |
 | `common/event/PlayerLoggedInEventHandler.java` | 🔀 fundido | `common/event/EntityEvent.java` | `onPlayerLogin` em EntityEvent |
-| `common/event/onPlayerRightClickBlockEventListener.java` | 🔀 fundido | `common/event/MiningEvent.java` | `onLeftClickBlock` em MiningEvent |
+| `common/event/onPlayerRightClickBlockEventListener.java` | 🗑️ descartado | — | Arquivo inteiramente comentado na 1.12.2 — nunca implementado; não existe equivalente |
 
 ---
 

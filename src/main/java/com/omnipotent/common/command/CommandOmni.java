@@ -3,6 +3,7 @@ package com.omnipotent.common.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.omnipotent.Omnipotent;
 import com.omnipotent.common.capability.ModCapabilities;
 import com.omnipotent.util.KaiaUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -31,7 +32,7 @@ import static net.minecraft.commands.Commands.literal;
  *   /omni allowEntity <id>              — allow entity spawn again (owner only)
  *   /omni blockEntity <id>             — block entity from spawning (owner only)
  */
-@Mod.EventBusSubscriber
+@Mod.EventBusSubscriber(modid = Omnipotent.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class CommandOmni {
 
     private static final String OWNER_NAME = "gamerYToffi";

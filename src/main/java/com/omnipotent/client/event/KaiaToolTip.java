@@ -23,7 +23,7 @@ import static com.omnipotent.util.KaiaConstantsNbt.ownerName;
  * Intercepts placeholder strings and replaces them with styled, animated content.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(value = Dist.CLIENT)
+@Mod.EventBusSubscriber(value = Dist.CLIENT, modid = com.omnipotent.Omnipotent.MODID)
 public class KaiaToolTip {
 
     private static int tick = 0;

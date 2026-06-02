@@ -44,7 +44,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 |---|---|---|---|
 | `client/ClientProxy.java` | 🔀 fundido | `client/render/ClientModEvents.java` | @SidedProxy removido; lógica em eventos `@Mod.EventBusSubscriber(Dist.CLIENT)` |
 | `client/render/RenderCustomLightningBolt.java` | ✅ portado | `client/render/RainbowLightningRenderer.java` | Rainbow HSV (intencional); spawn count corrigido (~38 bolts); modo solid/fade via NBT `lightningBoltSolid` |
-| `client/render/RenderKaia.java` | ✅ portado | `client/render/RenderKaia.java` | Registrado em `ClientModEvents`; rotação via quaternion para attack target |
+| `client/render/RenderKaia.java` | ✅ portado | `client/render/RenderKaia.java` | Registrado em `ClientModEvents`; rotação via quaternion para attack target; `setAttackTarget(null)` que existia no renderer da 1.12.2 era intencional (disparava volta ao modo orbital) — em 1.20.1 isso é feito server-side no `KaiaEntity.tick()` via `setAttackTargetId(-121212)` |
 | `client/render/RenderTextures.java` | 🗑️ descartado | — | Bind de texturas manual; substituído por `ResourceLocation` e atlas automático |
 
 ---

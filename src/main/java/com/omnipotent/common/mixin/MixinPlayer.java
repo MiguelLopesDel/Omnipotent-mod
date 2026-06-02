@@ -52,6 +52,11 @@ public abstract class MixinPlayer implements IEntityPlayer {
         if (attacker instanceof Player attackerPlayer) {
             if (kaia.getBoolean(NbtBooleanValues.playersWhoShouldNotBeKilledInCounterAttack)
                     && kaia.playerIsProtected(attackerPlayer.getStringUUID())) {
+                // Decrement the forgiveness counter for this protected player.
+                // playerDontKillInDirectAttackCount shares the same NBT key as the boolean flag
+                // (stored as a byte). Each time the protected player attacks, count goes down;
+                // when it reaches 0 the flag becomes false and counter-attack is allowed.
+                decrementProtectedPlayerCount(kaia, attackerPlayer);
                 cir.setReturnValue(false);
                 cir.cancel();
                 return;
@@ -118,6 +123,22 @@ public abstract class MixinPlayer implements IEntityPlayer {
         KaiaUtil.killChoice(target, player, kaia, true);
         KaiaUtil.killArea(player, kaia);
         ci.cancel();
+    }
+
+    /**
+     * Decrements the forgiveness counter for {@code attacker} in the Kaia NBT.
+     * The counter is stored as a byte at the same key as {@code playerDontKillInDirectAttack}.
+     * When it reaches 0 the player is no longer shielded from counter-attacks.
+     * Mirrors 1.12.2 MixinEntityPlayer counter-hit logic.
+     */
+    @Unique
+    private static void decrementProtectedPlayerCount(KaiaWrapper kaia, Player attacker) {
+        String key = com.omnipotent.constant.NbtBooleanValues.playerDontKillInDirectAttack.getValue();
+        net.minecraft.nbt.CompoundTag nbt = kaia.getNbt();
+        int current = nbt.getByte(key) & 0xFF; // read as unsigned byte
+        if (current <= 0) return;
+        int next = current - 1;
+        nbt.putByte(key, (byte) next); // 0 → getBoolean() returns false → no longer protected
     }
 
     /**

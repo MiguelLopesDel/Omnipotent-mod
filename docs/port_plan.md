@@ -180,7 +180,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinCommandBanPlayer.java` | ✅ portado | `MixinBanPlayerCommands.java` | — |
 | `mixin/MixinCommandGive.java` | ✅ portado | `MixinGiveCommand.java` | — |
 | `mixin/MixinContainer.java` | 🗑️ descartado | — | Arquivo inteiramente comentado na 1.12.2 — nunca implementado; atualizaria coordenadas de chunk no NBT ao clicar na Kaia |
-| `mixin/MixinEntity.java` | 🔄 parcial | `MixinEntity.java` | UUID, void, kill(), liquid walk, fire — verificar outros injects |
+| `mixin/MixinEntity.java` | ✅ portado | `MixinEntity.java` | setAbsoluteDead, kill(), fire, interactLiquid via pick(); setUUID e teleportTo comentados com TODO (possíveis bugs em 1.20.1); walkOnFluid removido (era inject errado) |
 | `mixin/MixinEntityItem.java` | ✅ portado | `MixinItemEntity.java` | — |
 | `mixin/MixinEntityLivingBase.java` | 🔄 parcial | `MixinLivingEntity.java` | addEffect, absolute kill — verificar outros injects |
 | `mixin/MixinEntityPlayer.java` | 🔄 parcial | `MixinPlayer.java` | die, hurt, attack, drop — verificar outros injects |

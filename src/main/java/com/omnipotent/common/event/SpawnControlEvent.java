@@ -1,17 +1,14 @@
 package com.omnipotent.common.event;
 
-import com.omnipotent.common.capability.IAntiEntitySpawn;
-import com.omnipotent.common.capability.IUnbanEntities;
 import com.omnipotent.common.capability.ModCapabilities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-
-import java.util.List;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Per-world entity-spawn control using IAntiEntitySpawn + IUnbanEntities capabilities.
+ * Per-world entity-spawn control using ISpawnControl capability.
  * Ports LivingSpawnEventCheckSpawnListener and LivingSpawnEventSpecialSpawnListener.
  */
 public class SpawnControlEvent {
@@ -19,35 +16,25 @@ public class SpawnControlEvent {
     @SubscribeEvent
     public void onSpawnPlacementCheck(MobSpawnEvent.SpawnPlacementCheck event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        String key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES
-                .getKey(event.getEntityType()) != null
-                ? net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES
-                .getKey(event.getEntityType()).toString()
-                : event.getEntityType().toShortString();
-        if (shouldDeny(level, key))
+        if (shouldDeny(level, entityKey(event.getEntityType())))
             event.setResult(Event.Result.DENY);
     }
 
     @SubscribeEvent
     public void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        String key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES
-                .getKey(event.getEntity().getType()) != null
-                ? net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES
-                .getKey(event.getEntity().getType()).toString()
-                : event.getEntity().getType().toShortString();
-        if (shouldDeny(level, key))
+        if (shouldDeny(level, entityKey(event.getEntity().getType())))
             event.setSpawnCancelled(true);
     }
 
-    private boolean shouldDeny(ServerLevel level, String entityKey) {
-        IAntiEntitySpawn antiSpawn = level.getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
-        if (antiSpawn == null) return false;
-        List<String> denied = antiSpawn.deniedEntityKeys();
-        if (!denied.contains(entityKey)) return false;
+    private boolean shouldDeny(ServerLevel level, String key) {
+        return level.getCapability(ModCapabilities.SPAWN_CONTROL)
+                .map(sc -> sc.shouldDenySpawn(key))
+                .orElse(false);
+    }
 
-        IUnbanEntities unban = level.getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
-        if (unban != null && unban.unbannedEntityKeys().contains(entityKey)) return false;
-        return true;
+    private String entityKey(net.minecraft.world.entity.EntityType<?> type) {
+        var key = ForgeRegistries.ENTITY_TYPES.getKey(type);
+        return key != null ? key.toString() : type.toShortString();
     }
 }

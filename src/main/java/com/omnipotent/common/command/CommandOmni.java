@@ -114,7 +114,7 @@ public class CommandOmni {
                 .then(literal("listBlockedEntities")
                         .executes(ctx -> {
                             var cap = ctx.getSource().getLevel()
-                                    .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                    .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                             if (cap == null || cap.deniedEntityKeys().isEmpty()) {
                                 sendSuccess(ctx, "No entities are currently blocked.");
                             } else {
@@ -130,7 +130,7 @@ public class CommandOmni {
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null)
                                         cap.deniedEntityKeys().forEach(builder::suggest);
                                     return builder.buildFuture();
@@ -138,9 +138,9 @@ public class CommandOmni {
                                 .executes(ctx -> {
                                     String id = StringArgumentType.getString(ctx, "id");
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null) {
-                                        cap.allowSpawn(id);
+                                        cap.allow(id);
                                         sendSuccess(ctx, "Entity " + id + " is now allowed to spawn.");
                                     }
                                     return 1;
@@ -159,9 +159,9 @@ public class CommandOmni {
                                 .executes(ctx -> {
                                     String id = StringArgumentType.getString(ctx, "id");
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.ANTI_SPAWN).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null) {
-                                        cap.denySpawn(id);
+                                        cap.deny(id);
                                         sendSuccess(ctx, "Entity " + id + " is now blocked from spawning.");
                                     }
                                     return 1;
@@ -180,9 +180,9 @@ public class CommandOmni {
                                 .executes(ctx -> {
                                     String id = StringArgumentType.getString(ctx, "id");
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null) {
-                                        cap.unban(id);
+                                        cap.protect(id);
                                         sendSuccess(ctx, "Entity " + id + " is now protected — Kaia holders cannot ban it.");
                                     }
                                     return 1;
@@ -195,17 +195,17 @@ public class CommandOmni {
                         .then(Commands.argument("id", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null)
-                                        cap.unbannedEntityKeys().forEach(builder::suggest);
+                                        cap.protectedEntityKeys().forEach(builder::suggest);
                                     return builder.buildFuture();
                                 })
                                 .executes(ctx -> {
                                     String id = StringArgumentType.getString(ctx, "id");
                                     var cap = ctx.getSource().getLevel()
-                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                            .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
                                     if (cap != null) {
-                                        cap.ban(id);
+                                        cap.unprotect(id);
                                         sendSuccess(ctx, "Entity " + id + " is no longer protected.");
                                     }
                                     return 1;
@@ -216,11 +216,11 @@ public class CommandOmni {
                 .then(literal("listProtectedEntities")
                         .executes(ctx -> {
                             var cap = ctx.getSource().getLevel()
-                                    .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
-                            if (cap == null || cap.unbannedEntityKeys().isEmpty()) {
+                                    .getCapability(ModCapabilities.SPAWN_CONTROL).orElse(null);
+                            if (cap == null || cap.protectedEntityKeys().isEmpty()) {
                                 sendSuccess(ctx, "No entities are currently protected.");
                             } else {
-                                sendSuccess(ctx, "Protected entities: " + String.join(", ", cap.unbannedEntityKeys()));
+                                sendSuccess(ctx, "Protected entities: " + String.join(", ", cap.protectedEntityKeys()));
                             }
                             return 1;
                         })

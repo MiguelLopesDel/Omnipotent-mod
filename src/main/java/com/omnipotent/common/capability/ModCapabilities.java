@@ -24,17 +24,15 @@ public class ModCapabilities {
 
     // ---- Capability tokens ----
 
-    public static final Capability<IKaiaBrand>      KAIA_BRAND       = CapabilityManager.get(new CapabilityToken<>() {});
-    public static final Capability<IBlockMode>      BLOCK_MODE       = CapabilityManager.get(new CapabilityToken<>() {});
-    public static final Capability<IAntiEntitySpawn> ANTI_SPAWN      = CapabilityManager.get(new CapabilityToken<>() {});
-    public static final Capability<IUnbanEntities>  UNBAN_ENTITIES   = CapabilityManager.get(new CapabilityToken<>() {});
+    public static final Capability<IKaiaBrand>    KAIA_BRAND    = CapabilityManager.get(new CapabilityToken<>() {});
+    public static final Capability<IBlockMode>    BLOCK_MODE    = CapabilityManager.get(new CapabilityToken<>() {});
+    public static final Capability<ISpawnControl> SPAWN_CONTROL = CapabilityManager.get(new CapabilityToken<>() {});
 
     // ---- ResourceLocation keys for attachment ----
 
-    public static final ResourceLocation KEY_KAIA_BRAND   = new ResourceLocation(Omnipotent.MODID, "kaia_brand");
-    public static final ResourceLocation KEY_BLOCK_MODE   = new ResourceLocation(Omnipotent.MODID, "block_mode");
-    public static final ResourceLocation KEY_ANTI_SPAWN   = new ResourceLocation(Omnipotent.MODID, "anti_spawn");
-    public static final ResourceLocation KEY_UNBAN        = new ResourceLocation(Omnipotent.MODID, "unban_entities");
+    public static final ResourceLocation KEY_KAIA_BRAND    = new ResourceLocation(Omnipotent.MODID, "kaia_brand");
+    public static final ResourceLocation KEY_BLOCK_MODE    = new ResourceLocation(Omnipotent.MODID, "block_mode");
+    public static final ResourceLocation KEY_SPAWN_CONTROL = new ResourceLocation(Omnipotent.MODID, "spawn_control");
 
     // ---- Registration ----
 
@@ -42,8 +40,7 @@ public class ModCapabilities {
     public static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
         event.register(IKaiaBrand.class);
         event.register(IBlockMode.class);
-        event.register(IAntiEntitySpawn.class);
-        event.register(IUnbanEntities.class);
+        event.register(ISpawnControl.class);
     }
 
     // ---- Attachment ----
@@ -59,16 +56,15 @@ public class ModCapabilities {
             event.addCapability(KEY_BLOCK_MODE,  new SimpleProvider<>(BLOCK_MODE,  new BlockModePlayer()));
         }
 
-        /** Attach ANTI_SPAWN and UNBAN_ENTITIES to every server Level. */
+        /** Attach SPAWN_CONTROL to every server Level. */
         @SubscribeEvent
         public static void onAttachLevel(AttachCapabilitiesEvent<Level> event) {
             if (event.getObject().isClientSide()) return;
-            event.addCapability(KEY_ANTI_SPAWN, new SimpleProvider<>(ANTI_SPAWN, new AntiEntitySpawn()));
-            event.addCapability(KEY_UNBAN,      new SimpleProvider<>(UNBAN_ENTITIES, new UnbanEntities()));
+            event.addCapability(KEY_SPAWN_CONTROL, new SimpleProvider<>(SPAWN_CONTROL, new SpawnControl()));
         }
     }
 
-    // ---- Generic provider with NBT serialization ---- //
+    // ---- Generic provider with NBT serialization ----
 
     public static class SimpleProvider<T> implements ICapabilityProvider, ICapabilitySerializable<CompoundTag> {
         private final Capability<T> cap;
@@ -89,16 +85,16 @@ public class ModCapabilities {
         @Override
         @SuppressWarnings("unchecked")
         public CompoundTag serializeNBT() {
-            if (instance instanceof net.minecraftforge.common.util.INBTSerializable<?> s)
-                return (CompoundTag) ((net.minecraftforge.common.util.INBTSerializable<CompoundTag>) s).serializeNBT();
+            if (instance instanceof INBTSerializable<?> s)
+                return (CompoundTag) ((INBTSerializable<CompoundTag>) s).serializeNBT();
             return new CompoundTag();
         }
 
         @Override
         @SuppressWarnings("unchecked")
         public void deserializeNBT(CompoundTag tag) {
-            if (instance instanceof net.minecraftforge.common.util.INBTSerializable<?>)
-                ((net.minecraftforge.common.util.INBTSerializable<CompoundTag>) instance).deserializeNBT(tag);
+            if (instance instanceof INBTSerializable<?>)
+                ((INBTSerializable<CompoundTag>) instance).deserializeNBT(tag);
         }
     }
 }

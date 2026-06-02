@@ -212,15 +212,12 @@ public final class KaiaUtil {
                 var entityKey = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
                 if (entityKey != null) {
                     String keyStr = entityKey.toString();
-                    boolean adminProtected = owner.level()
-                            .getCapability(com.omnipotent.common.capability.ModCapabilities.UNBAN_ENTITIES)
-                            .map(unban -> unban.unbannedEntityKeys().contains(keyStr))
-                            .orElse(false);
-                    if (!adminProtected) {
-                        owner.level().getCapability(
-                                com.omnipotent.common.capability.ModCapabilities.ANTI_SPAWN)
-                                .ifPresent(cap -> cap.denySpawn(keyStr));
-                    }
+                    owner.level()
+                            .getCapability(com.omnipotent.common.capability.ModCapabilities.SPAWN_CONTROL)
+                            .ifPresent(sc -> {
+                                if (!sc.protectedEntityKeys().contains(keyStr))
+                                    sc.deny(keyStr);
+                            });
                 }
             }
 

@@ -49,9 +49,30 @@ legacyForge {
     runs {
         client {
             client()
-
-            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            // MixinMinecraftServer uses this flag to run the integrated LAN server in
+            // offline mode, allowing runClient2 to connect without a Mojang session.
+            systemProperty 'omnipotent.devOfflineMode', 'true'
+        }
+
+        // Second client for local multiplayer testing — connects to the LAN world
+        // hosted by runClient. Uses a fixed offline identity (no Mojang session needed
+        // because MixinMinecraftServer disables authentication on the integrated server).
+        //
+        // Workflow:
+        //   1. runClient  → open a world → Esc → Open to LAN → note the port
+        //   2. runClient2 → Multiplayer → Direct Connection → localhost:<port>
+        //
+        // IntelliJ: appears as "runClient2" in the Gradle tool window.
+        client2 {
+            client()
+            gameDirectory = project.file('run2')
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+            // Fixed offline identity — no Mojang auth required
+            programArguments.addAll '--username', 'TestPlayer2',
+                                    '--uuid',     'aaaaaaaa-bbbb-0000-cccc-dddddddddddd',
+                                    '--accessToken', '0',
+                                    '--userType', 'legacy'
         }
 
         server {

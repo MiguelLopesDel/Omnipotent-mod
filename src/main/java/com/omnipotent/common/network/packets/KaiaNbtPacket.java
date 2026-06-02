@@ -94,8 +94,18 @@ public final class KaiaNbtPacket {
                     else wrapper.removeFromList(KaiaConstantsNbt.effectsBlockeds, text);
                 }
                 case KaiaConstantsNbt.playersDontKill -> {
-                    if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.playersDontKill, text);
-                    else wrapper.removeFromList(KaiaConstantsNbt.playersDontKill, text);
+                    if (intValue == 0) {
+                        // Add: look up UUID by name — player must be online (port of 1.12.2 behaviour).
+                        // Store as "UUID::name" so playerIsProtected(uuid) works via startsWith.
+                        var target = player.getServer().getPlayerList().getPlayerByName(text);
+                        if (target != null) {
+                            String entry = target.getStringUUID() + KaiaConstantsNbt.PLAYER_SEPARATOR + text;
+                            wrapper.addInList(KaiaConstantsNbt.playersDontKill, entry);
+                        }
+                    } else {
+                        // Remove: text is the UUID; remove the "UUID::name" entry that starts with it.
+                        wrapper.removeAllFromList(KaiaConstantsNbt.playersDontKill, text);
+                    }
                 }
                 case KaiaConstantsNbt.entitiesCantKill -> {
                     if (intValue == 0) wrapper.addInList(KaiaConstantsNbt.entitiesCantKill, text);

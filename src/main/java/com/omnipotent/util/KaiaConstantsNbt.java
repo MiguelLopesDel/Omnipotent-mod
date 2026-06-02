@@ -9,6 +9,9 @@ public class KaiaConstantsNbt {
     public static final String ownerName = "ownerName";
     public static final String ownerID = "ownerID";
 
+    // Separator for "UUID::name" entries in playersDontKill list (port of 1.12.2 NbtListUtil.divisionUUIDAndName)
+    public static final String PLAYER_SEPARATOR = "::";
+
     // Lists
     public static final String playersDontKill = "playersdontkill";
     public static final String entitiesCantKill = "entitiescantkill";

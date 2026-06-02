@@ -40,7 +40,11 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
     protected void buildRows() {
         allRows.clear();
         for (String entry : getProtectedPlayers()) {
-            Row row = new Row(entry, Component.literal(entry));
+            // Entries stored as "UUID::name" — show only name, use UUID as id for removal
+            String[] parts = entry.split(KaiaConstantsNbt.PLAYER_SEPARATOR, 2);
+            String uuid = parts[0];
+            String name = parts.length > 1 ? parts[1] : entry;
+            Row row = new Row(uuid, name, Component.literal(name));
             row.color = 0xFFAA00;
             allRows.add(row);
         }

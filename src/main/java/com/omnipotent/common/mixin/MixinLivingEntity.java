@@ -1,6 +1,7 @@
 package com.omnipotent.common.mixin;
 
 import com.omnipotent.acessor.IEntityLivingBase;
+import com.omnipotent.acessor.IEntityLivingBaseAcessor;
 import com.omnipotent.util.KaiaUtil;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 @Mixin(LivingEntity.class)
-public abstract class MixinLivingEntity implements IEntityLivingBase {
+public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLivingBaseAcessor {
 
     @Unique
     private boolean captureDropsAbsolute;
@@ -26,6 +27,10 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
     @Shadow @Nullable protected Player lastHurtByPlayer;
     @Shadow protected int lastHurtByPlayerTime;
     @Shadow public abstract void setLastHurtByMob(@Nullable LivingEntity mob);
+
+    // Shadowed for IEntityLivingBaseAcessor — mirrors 1.12.2 setlastDamageSource/setlastDamageStamp
+    @Shadow @Nullable private DamageSource lastDamageSource;
+    @Shadow private long lastDamageStamp;
 
     // ---- cantRespawn health lock (port of 1.12.2 MixinEntityLivingBase) ----
 
@@ -132,5 +137,17 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
         this.lastHurtByPlayer = player;
         this.lastHurtByPlayerTime = 100;
         this.setLastHurtByMob(player);
+    }
+
+    // --- IEntityLivingBaseAcessor ---
+
+    @Override
+    public void setlastDamageSource(DamageSource lastDamageSource) {
+        this.lastDamageSource = lastDamageSource;
+    }
+
+    @Override
+    public void setlastDamageStamp(long lastDamageStamp) {
+        this.lastDamageStamp = lastDamageStamp;
     }
 }

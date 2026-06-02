@@ -9,6 +9,7 @@
     "MixinBanPlayerCommands",
     "MixinEnchantmentHelper",
     "MixinEntity",
+    "MixinForgeHooks",
     "MixinGiveCommand",
     "MixinInventory",
     "MixinItemEntity",

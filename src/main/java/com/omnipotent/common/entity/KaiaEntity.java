@@ -140,7 +140,7 @@ public class KaiaEntity extends Entity {
 
         if (isColliding(target, dist)) {
             // Absolute damage — bypasses normal damage resistance
-            var dmgSource = this.level().damageSources().playerAttack(owner);
+            var dmgSource = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.of(owner);
             target.hurt(dmgSource, Float.MAX_VALUE);
             target.kill();
             KaiaUtil.findKaiaInInventory(owner).ifPresent(kaia ->

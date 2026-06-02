@@ -249,7 +249,7 @@ public final class KaiaUtil {
             var iLiving = (com.omnipotent.acessor.IEntityLivingBase) living;
             iLiving.creditKillToPlayer(owner);
 
-            var killSource = owner.damageSources().playerAttack(owner);
+            var killSource = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.of(owner);
 
             // absoluteAttackEntityFrom zeroes invulnerableTime and falls back to kill() if hurt() fails.
             iLiving.absoluteAttackEntityFrom(killSource, Float.MAX_VALUE);

@@ -83,7 +83,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
 | `client/key/GuiScreenKeyboardInputEvent.java` | ✅ portado | `client/key/KeyEventHandler.onScreenKeyPressed` | `ScreenEvent.KeyPressed.Pre` — G, Numpad2, J, F, Ctrl+H, Ctrl+P funcionam dentro de GUIs |
-| `client/key/KeyEvent.java` | ✅ portado | `client/key/KeyEventHandler.java` | Ctrl+H (`moveAndBanItems`) implementado; `banGuis` (Ctrl+P) depende de `GuiScreenKeyboardInputEvent` |
+| `client/key/KeyEvent.java` | ✅ portado | `client/key/KeyEventHandler.java` | Ctrl+H (`moveAndBanItems`) e Ctrl+P (`banGuis`) implementados |
 | `client/key/KeyInit.java` | ✅ portado | `client/key/ModKeybindings.java` | Keybinds de abrir GUI (L/O/K) removidos — essas GUIs são acessíveis via tela de Settings da Kaia |
 | `client/key/KeyMod.java` | 🔀 fundido | `client/key/ModKeybindings.java` | Constantes de keybind fundidas |
 

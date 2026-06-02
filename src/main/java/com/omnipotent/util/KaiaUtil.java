@@ -42,6 +42,15 @@ public final class KaiaUtil {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /**
+     * Temporary block list used during kill sequences.
+     * Port of 1.12.2 antiEntity: prevents a mob from re-entering the world
+     * (via EntityJoinLevelEvent) while it's being killed by Kaia — blocks
+     * respawn mechanics from other mods that trigger during the death.
+     * Add class before kill, remove immediately after (synchronous, same tick).
+     */
+    public static final Set<Class<? extends Entity>> antiEntity = new HashSet<>();
+
     private KaiaUtil() {}
 
     // --- Inventory lookup ---
@@ -251,19 +260,27 @@ public final class KaiaUtil {
 
             var killSource = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.of(owner);
 
-            // absoluteAttackEntityFrom zeroes invulnerableTime and falls back to kill() if hurt() fails.
-            iLiving.absoluteAttackEntityFrom(killSource, Float.MAX_VALUE);
+            // Block the entity's class from re-entering the world during the kill sequence.
+            // Port of 1.12.2 killMobs() antiEntity add/remove: prevents respawn mechanics
+            // from other mods that trigger an EntityJoinLevel during the death.
+            antiEntity.add(living.getClass());
+            try {
+                // absoluteAttackEntityFrom zeroes invulnerableTime and falls back to kill() if hurt() fails.
+                iLiving.absoluteAttackEntityFrom(killSource, Float.MAX_VALUE);
 
-            // Mirrors 1.12.2 attackEntity(): explicitly set lastDamageSource/Stamp after the damage
-            // sequence to guarantee the correct source is recorded even if the kill() fallback path
-            // in absoluteAttackEntityFrom used genericKill internally.
-            var iAcessor = (com.omnipotent.acessor.IEntityLivingBaseAcessor) living;
-            iAcessor.setlastDamageStamp(living.level().getGameTime());
-            iAcessor.setlastDamageSource(killSource);
+                // Mirrors 1.12.2 attackEntity(): explicitly set lastDamageSource/Stamp after the damage
+                // sequence to guarantee the correct source is recorded even if the kill() fallback path
+                // in absoluteAttackEntityFrom used genericKill internally.
+                var iAcessor = (com.omnipotent.acessor.IEntityLivingBaseAcessor) living;
+                iAcessor.setlastDamageStamp(living.level().getGameTime());
+                iAcessor.setlastDamageSource(killSource);
 
-            // Safety-net second death pass — matches 1.12.2 onAbsoluteDeath() call after attackEntity().
-            // No-op if entity is already dead (die() checks this.dead internally).
-            iLiving.onAbsoluteDeath(killSource);
+                // Safety-net second death pass — matches 1.12.2 onAbsoluteDeath() call after attackEntity().
+                // No-op if entity is already dead (die() checks this.dead internally).
+                iLiving.onAbsoluteDeath(killSource);
+            } finally {
+                antiEntity.remove(living.getClass());
+            }
 
             // Draconic Evolution: attempt mob soul drop via Reaper enchantment
             if (com.omnipotent.integration.DragonicIntegration.isLoaded()) {

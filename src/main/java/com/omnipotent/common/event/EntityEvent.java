@@ -224,9 +224,21 @@ public class EntityEvent {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (!(event.getEntity() instanceof ItemEntity ie)) return;
-        if (!(ie.getItem().getItem() instanceof Kaia)) return;
         if (event.getLevel().isClientSide()) return;
+
+        // Port of 1.12.2 stopJoinOfEntity: block entities whose class is in
+        // antiEntity (temporarily added during Kaia kill sequences to prevent
+        // respawn mechanics from re-entering the world mid-kill).
+        Entity joining = event.getEntity();
+        for (Class<? extends Entity> blocked : KaiaUtil.antiEntity) {
+            if (blocked.isInstance(joining)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
+        if (!(joining instanceof ItemEntity ie)) return;
+        if (!(ie.getItem().getItem() instanceof Kaia)) return;
 
         // 1.12.2: un-cancel if a Kaia holder entity was blocked from joining
         if (event.isCanceled() && KaiaUtil.hasInInventoryKaia(ie))

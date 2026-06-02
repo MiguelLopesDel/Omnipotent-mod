@@ -94,15 +94,15 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
 | `common/capability/AntiEntityProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | Provider/Storage unificados em 1.20.1 |
-| `common/capability/AntiEntitySpawn.java` | ✅ portado | `common/capability/AntiEntitySpawn.java` | — |
+| `common/capability/AntiEntitySpawn.java` | 🔀 fundido | `common/capability/SpawnControl.java` | Fundido em ISpawnControl (deny list) |
 | `common/capability/AntiEntityStorage.java` | 🗑️ descartado | — | `IStorage` removido em 1.20.1 |
 | `common/capability/BlockModePlayer.java` | ✅ portado | `common/capability/BlockModePlayer.java` | — |
 | `common/capability/BlockModeProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | — |
 | `common/capability/BlockModeStorage.java` | 🗑️ descartado | — | — |
-| `common/capability/IAntiEntitySpawn.java` | ✅ portado | `common/capability/IAntiEntitySpawn.java` | — |
+| `common/capability/IAntiEntitySpawn.java` | 🔀 fundido | `common/capability/ISpawnControl.java` | Fundido em ISpawnControl com IUnbanEntities |
 | `common/capability/IBlockMode.java` | ✅ portado | `common/capability/IBlockMode.java` | — |
-| `common/capability/IUnbanEntities.java` | ✅ portado | `common/capability/IUnbanEntities.java` | — |
-| `common/capability/UnbanEntities.java` | ✅ portado | `common/capability/UnbanEntities.java` | — |
+| `common/capability/IUnbanEntities.java` | 🔀 fundido | `common/capability/ISpawnControl.java` | Fundido em ISpawnControl (protect list) |
+| `common/capability/UnbanEntities.java` | 🔀 fundido | `common/capability/SpawnControl.java` | Fundido em SpawnControl (protect list) |
 | `common/capability/UnbanEntitiesProvider.java` | 🔀 fundido | `ModCapabilities.SimpleProvider` | — |
 | `common/capability/UnbanEntitiesStorage.java` | 🗑️ descartado | — | — |
 | `common/capability/kaiacap/IKaiaBrand.java` | ✅ portado | `common/capability/kaiacap/IKaiaBrand.java` | — |

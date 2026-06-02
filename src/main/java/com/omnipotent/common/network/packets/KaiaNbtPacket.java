@@ -198,28 +198,30 @@ public final class KaiaNbtPacket {
         }
     }
 
-    /** Parse "x,y,z" from text, find dimension by intValue index, and teleport player. */
+    /**
+     * Parse "dimensionId|x,y,z" from text, find dimension by ResourceLocation, and teleport.
+     * Uses the dimension ID string (not registry index) so order doesn't matter.
+     */
     private void handleDimensionTeleport(ServerPlayer player) {
         try {
-            String[] parts = text.split(",");
-            if (parts.length < 3) return;
-            double x = Double.parseDouble(parts[0]);
-            double y = Double.parseDouble(parts[1]);
-            double z = Double.parseDouble(parts[2]);
+            // Format: "dimensionId|x,y,z"
+            String[] topParts = text.split("\\|", 2);
+            if (topParts.length < 2) return;
+            String dimId = topParts[0];
+            String[] coords = topParts[1].split(",");
+            if (coords.length < 3) return;
+            double x = Double.parseDouble(coords[0]);
+            double y = Double.parseDouble(coords[1]);
+            double z = Double.parseDouble(coords[2]);
 
-            // intValue contains the dimension registry index (mapped from the GUI)
-            var registry = player.getServer().registryAccess()
-                    .registryOrThrow(net.minecraft.core.registries.Registries.DIMENSION);
-            var dims = registry.entrySet().stream().toList();
-            if (intValue >= 0 && intValue < dims.size()) {
-                var key = dims.get(intValue).getKey();
-                var targetLevel = player.getServer().getLevel(key);
-                if (targetLevel != null) {
-                    // Move to another thread so teleport works cleanly
-                    player.getServer().execute(() -> {
-                        player.teleportTo(targetLevel, x, y, z, player.getYRot(), player.getXRot());
-                    });
-                }
+            var loc = net.minecraft.resources.ResourceLocation.tryParse(dimId);
+            if (loc == null) return;
+            var key = net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, loc);
+            var targetLevel = player.getServer().getLevel(key);
+            if (targetLevel != null) {
+                player.getServer().execute(() ->
+                        player.teleportTo(targetLevel, x, y, z, player.getYRot(), player.getXRot()));
             }
         } catch (NumberFormatException ignored) {}
     }

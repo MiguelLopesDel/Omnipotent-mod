@@ -71,11 +71,23 @@ public class NetworkRegister {
                 .consumerMainThread(KaiaPagePacket::handle)
                 .add();
 
+        CHANNEL.messageBuilder(RequestDimensionsPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(RequestDimensionsPacket::decode)
+                .encoder(RequestDimensionsPacket::encode)
+                .consumerMainThread(RequestDimensionsPacket::handle)
+                .add();
+
         // S2C
         CHANNEL.messageBuilder(ChangedValuePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(ChangedValuePacket::decode)
                 .encoder(ChangedValuePacket::encode)
                 .consumerMainThread(ChangedValuePacket::handle)
+                .add();
+
+        CHANNEL.messageBuilder(DimensionsListPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(DimensionsListPacket::decode)
+                .encoder(DimensionsListPacket::encode)
+                .consumerMainThread(DimensionsListPacket::handle)
                 .add();
     }
 

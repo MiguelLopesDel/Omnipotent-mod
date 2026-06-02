@@ -1,6 +1,5 @@
 package com.omnipotent.client.gui;
 
-import com.mojang.logging.LogUtils;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaNbtPacket;
 import com.omnipotent.util.KaiaConstantsNbt;
@@ -15,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.registries.ForgeRegistries;
-import org.slf4j.Logger;
 
 import java.util.Map;
 
@@ -25,7 +23,6 @@ import java.util.Map;
  */
 public class KaiaEnchantmentScreen extends KaiaListScreen {
 
-    private static final Logger LOG = LogUtils.getLogger();
     private static final int PANEL = 46;
     private EditBox levelBox;
 
@@ -41,9 +38,6 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
         KaiaWrapper kaia = getKaia();
         Map<Enchantment, Integer> current = kaia != null
                 ? EnchantmentHelper.getEnchantments(kaia.getStack()) : Map.of();
-
-        LOG.info("EnchantmentScreen: building {} rows, {} active",
-                ForgeRegistries.ENCHANTMENTS.getEntries().size(), current.size());
 
         for (var entry : ForgeRegistries.ENCHANTMENTS.getEntries()) {
             Enchantment ench = entry.getValue();
@@ -94,7 +88,6 @@ public class KaiaEnchantmentScreen extends KaiaListScreen {
         boolean wasActive = row.highlighted;
         int lvl = wasActive ? 0 : parseLevelBox();
 
-        LOG.info("EnchantmentScreen: clicked {} (wasActive={}, newLvl={})", row.id, wasActive, lvl);
         NetworkRegister.sendToServer(
                 new KaiaNbtPacket(KaiaConstantsNbt.kaiaEnchant, row.id, lvl));
 

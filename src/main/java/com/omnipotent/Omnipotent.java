@@ -62,8 +62,8 @@ public class Omnipotent {
             ENTITY_TYPES.register("kaia",
                     () -> EntityType.Builder.<KaiaEntity>of(KaiaEntity::new, MobCategory.MISC)
                             .sized(0.6f, 0.8f)
-                            .clientTrackingRange(4)
-                            .updateInterval(1)
+                            .clientTrackingRange(16)  // 1.12.2: tracker(256 blocks) → 256÷16 = 16 chunks
+                            .updateInterval(1)         // 1.12.2: updateFrequency=1
                             .build("kaia"));
 
     public static final RegistryObject<EntityType<com.omnipotent.common.entity.CustomLightningBolt>> CUSTOM_LIGHTNING =
@@ -72,8 +72,8 @@ public class Omnipotent {
                             .<com.omnipotent.common.entity.CustomLightningBolt>of(
                                     com.omnipotent.common.entity.CustomLightningBolt::new, MobCategory.MISC)
                             .sized(0f, 0f)
-                            .clientTrackingRange(16)
-                            .updateInterval(Integer.MAX_VALUE)
+                            .clientTrackingRange(4)   // 1.12.2: tracker(64 blocks) → 64÷16 = 4 chunks
+                            .updateInterval(1)         // 1.12.2: updateFrequency=1
                             .build("custom_lightning"));
 
     // === Creative Tab ===

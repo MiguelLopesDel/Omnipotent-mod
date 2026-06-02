@@ -206,13 +206,21 @@ public final class KaiaUtil {
         if (target instanceof LivingEntity living) {
             if (living.isDeadOrDying()) return false;
 
-            // banEntitiesAttacked: add entity type to world's anti-spawn list
+            // banEntitiesAttacked: add entity type to world's anti-spawn list,
+            // but only if the admin has NOT marked it as unbannable (port of 1.12.2 dennyEntitySpawnInWorld).
             if (kaia.getBoolean(NbtBooleanValues.banEntitiesAttacked)) {
                 var entityKey = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
                 if (entityKey != null) {
-                    owner.level().getCapability(
-                            com.omnipotent.common.capability.ModCapabilities.ANTI_SPAWN)
-                            .ifPresent(cap -> cap.denySpawn(entityKey.toString()));
+                    String keyStr = entityKey.toString();
+                    boolean adminProtected = owner.level()
+                            .getCapability(com.omnipotent.common.capability.ModCapabilities.UNBAN_ENTITIES)
+                            .map(unban -> unban.unbannedEntityKeys().contains(keyStr))
+                            .orElse(false);
+                    if (!adminProtected) {
+                        owner.level().getCapability(
+                                com.omnipotent.common.capability.ModCapabilities.ANTI_SPAWN)
+                                .ifPresent(cap -> cap.denySpawn(keyStr));
+                    }
                 }
             }
 

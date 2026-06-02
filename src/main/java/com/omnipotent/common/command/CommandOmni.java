@@ -168,9 +168,66 @@ public class CommandOmni {
                                 })
                         )
                 )
+                // --- protectEntity (mark as unbannable by Kaia holders) ---
+                .then(literal("protectEntity")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    ForgeRegistries.ENTITY_TYPES.getKeys()
+                                            .forEach(k -> builder.suggest(k.toString()));
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                    if (cap != null) {
+                                        cap.unban(id);
+                                        sendSuccess(ctx, "Entity " + id + " is now protected — Kaia holders cannot ban it.");
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
+                // --- unprotectEntity (remove admin protection) ---
+                .then(literal("unprotectEntity")
+                        .requires(src -> isOwner(src) || src.hasPermission(4))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                    if (cap != null)
+                                        cap.unbannedEntityKeys().forEach(builder::suggest);
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    var cap = ctx.getSource().getLevel()
+                                            .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                                    if (cap != null) {
+                                        cap.ban(id);
+                                        sendSuccess(ctx, "Entity " + id + " is no longer protected.");
+                                    }
+                                    return 1;
+                                })
+                        )
+                )
+                // --- listProtectedEntities ---
+                .then(literal("listProtectedEntities")
+                        .executes(ctx -> {
+                            var cap = ctx.getSource().getLevel()
+                                    .getCapability(ModCapabilities.UNBAN_ENTITIES).orElse(null);
+                            if (cap == null || cap.unbannedEntityKeys().isEmpty()) {
+                                sendSuccess(ctx, "No entities are currently protected.");
+                            } else {
+                                sendSuccess(ctx, "Protected entities: " + String.join(", ", cap.unbannedEntityKeys()));
+                            }
+                            return 1;
+                        })
+                )
                 // --- help / fallback ---
                 .executes(ctx -> {
-                    sendSuccess(ctx, "/omni reload | removeCantRespawn <player> | removeKaia <player> | listBlockedEntities | allowEntity <id> | blockEntity <id>");
+                    sendSuccess(ctx, "/omni reload | removeCantRespawn <player> | removeKaia <player> | listBlockedEntities | allowEntity <id> | blockEntity <id> | protectEntity <id> | unprotectEntity <id> | listProtectedEntities");
                     return 1;
                 })
         );

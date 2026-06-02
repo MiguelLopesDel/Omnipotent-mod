@@ -15,9 +15,20 @@ public abstract class MixinServerPlayer {
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
     private void preventServerDeath(DamageSource cause, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer)(Object)this;
-        if (KaiaUtil.hasInInventoryKaia(player)) {
-            player.setHealth(player.getMaxHealth());
-            ci.cancel();
+        if (!KaiaUtil.hasInInventoryKaia(player)) return;
+
+        player.setHealth(player.getMaxHealth());
+
+        // If the player fell out of the world, teleport them back to the surface.
+        // Without this, die() is cancelled every tick while the player remains below
+        // the world floor, creating an infinite cancel loop.
+        if (player.getY() < player.level().getMinBuildHeight()) {
+            double safeY = player.level().getHeightmapPos(
+                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                    player.blockPosition()).getY() + 1.0;
+            player.teleportTo(player.getX(), safeY, player.getZ());
         }
+
+        ci.cancel();
     }
 }

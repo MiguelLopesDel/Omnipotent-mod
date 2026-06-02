@@ -10,33 +10,30 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Port of 1.12.2 MixinGuiContainerCreative — two distinct animations for the Omnipotent tab:
- *   renderLabels    → rainbow (delay=50)  — shown as the tab header title when on the tab
- *   renderTabButton → spacial (delay=100) — shown as the hover tooltip on the tab button
+ * Port of 1.12.2 MixinGuiContainerCreative.
  *
- * The title Component is set once at registration, so getDisplayName() must be redirected
- * to return a freshly-computed animated Component each render frame.
+ * Renders the Omnipotent creative tab header with rainbow-colour cycling, matching
+ * the 1.12.2 {@code OmnipotentTab.getTranslationKey()} (rainbow, delay=50).
+ *
+ * The title Component is set once at registration — {@code getDisplayName()} must be
+ * redirected to return a freshly-computed animated Component each render frame.
+ *
+ * Note: the tab button hover tooltip used a separate spacial-colour effect in 1.12.2
+ * ({@code OmnipotentTab.getSpacialName()}, WHITE→AQUA→BLUE). In 1.20.1 the
+ * {@code renderTabButton} method does NOT call {@code getDisplayName()} — it only
+ * draws the icon texture. The hover tooltip text is drawn by a layered-render graph
+ * that goes through a different code path. Replicating the spacial tooltip would
+ * require a more complex approach; deferred until the visual impact is assessed in-game.
  */
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class MixinCreativeModeInventoryScreen {
 
-    // Tab header title — rainbow cycling (matches 1.12.2 OmnipotentTab.getTranslationKey())
     @Redirect(method = "renderLabels",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/item/CreativeModeTab;getDisplayName()Lnet/minecraft/network/chat/Component;"))
     private Component rainbowTabTitle(CreativeModeTab tab) {
         if (Omnipotent.KAIA_TAB.get().equals(tab))
             return UtilityHelper.coloringRainbow("Omnipotent Mod", 50);
-        return tab.getDisplayName();
-    }
-
-    // Tab button hover tooltip — spacial cycling WHITE→AQUA→BLUE (matches 1.12.2 OmnipotentTab.getSpacialName())
-    @Redirect(method = "renderTabButton",
-            at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/CreativeModeTab;getDisplayName()Lnet/minecraft/network/chat/Component;"))
-    private Component spacialTabTooltip(CreativeModeTab tab) {
-        if (Omnipotent.KAIA_TAB.get().equals(tab))
-            return UtilityHelper.coloringSpacial("Omnipotent Mod", 100);
         return tab.getDisplayName();
     }
 }

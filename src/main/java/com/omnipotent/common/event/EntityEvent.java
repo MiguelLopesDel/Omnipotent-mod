@@ -35,17 +35,10 @@ import java.util.stream.Collectors;
 
 public class EntityEvent {
 
-    /** Sync IKaiaBrand capability to server on player login (port of PlayerLoggedInEventHandler). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        player.getCapability(ModCapabilities.KAIA_BRAND).ifPresent(cap -> {
-            var kaias = cap.popAllKaias();
-            for (var kaia : kaias) {
-                if (!player.getInventory().add(kaia))
-                    player.drop(kaia, false);
-            }
-        });
+        // Intentionally empty — Kaias are NOT auto-restored on login.
+        // Player must press G (ReturnKaiaPacket) to retrieve branded Kaias.
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

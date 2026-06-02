@@ -64,7 +64,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `client/gui/KaiaGui.java` | ✅ portado | `client/gui/KaiaBackpackScreen.java` | — |
+| `client/gui/KaiaGui.java` | ✅ portado | `client/gui/KaiaConfigScreen.java` | Reimplementado com tabs de navegação, sealed ConfigEntry, detail panel; exclusões de flags internas preservadas |
 | `client/gui/KaiaGuiAntiEntities.java` | ✅ portado | `client/gui/KaiaEntityBlacklistScreen.java` | — |
 | `client/gui/KaiaGuiDimension.java` | ✅ portado | `client/gui/KaiaDimensionScreen.java` | — |
 | `client/gui/KaiaGuiEnchantment.java` | ✅ portado | `client/gui/KaiaEnchantmentScreen.java` | — |

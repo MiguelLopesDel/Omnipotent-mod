@@ -82,10 +82,6 @@ public class EntityEvent {
             if (player.getHealth() < 5f)
                 player.setHealth(player.getMaxHealth());
 
-            // Always extinguish fire
-            if (player.isOnFire())
-                player.clearFire();
-
             // Mark the accessor for rainbow name rendering
             if (player instanceof IEntityPlayer iep) {
                 iep.setHasKaia(true);

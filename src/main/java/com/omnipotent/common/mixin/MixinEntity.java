@@ -48,6 +48,16 @@ public abstract class MixinEntity implements IEntity {
             ci.cancel();
     }
 
+    // Prevent fire from sticking to Kaia holders at the source — cleaner than clearing every tick.
+    // Note: this does NOT block setRemainingFireTicks when the Kaia itself sets fire on mobs.
+    @Inject(method = "setRemainingFireTicks", at = @At("HEAD"), cancellable = true)
+    private void preventFireOnKaia(int ticks, CallbackInfo ci) {
+        if (ticks <= 0) return; // allow clearing fire
+        Entity entity = (Entity)(Object)this;
+        if (entity instanceof Player && KaiaUtil.hasInInventoryKaia(entity))
+            ci.cancel();
+    }
+
     /**
      * interactLiquid=false → Kaia holder walks on liquid surface without being pushed.
      * Hooks updateInWaterStateAndDoFluidPushing: when the flag is false, skip all

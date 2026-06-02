@@ -40,6 +40,9 @@ public class ServerConfig {
     public static void onServerStarting(ServerStartingEvent event) {
         configPath = FMLPaths.CONFIGDIR.get().resolve("omnipotent_server.json");
         load();
+        // Port of 1.12.2 CommonProxy.init: after loading, immediately write back to normalize
+        // the file and guarantee it exists on disk (equivalent of reloadConfigsOfFile()).
+        save();
     }
 
     // -----------------------------------------------------------------------

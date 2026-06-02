@@ -27,6 +27,48 @@ public abstract class MixinLivingEntity implements IEntityLivingBase {
     @Shadow protected int lastHurtByPlayerTime;
     @Shadow public abstract void setLastHurtByMob(@Nullable LivingEntity mob);
 
+    // ---- cantRespawn health lock (port of 1.12.2 MixinEntityLivingBase) ----
+
+    /**
+     * Port of 1.12.2 MixinEntityLivingBase.getHealth() @Overwrite:
+     *   - Kaia holder → always report 20 (never show "dying" state)
+     *   - Player in cantRespawn list (no Kaia) → report 0 (trigger die() every tick → permanent death)
+     */
+    @Inject(method = "getHealth", at = @At("HEAD"), cancellable = true)
+    private void lockHealthForBannedOrKaia(CallbackInfoReturnable<Float> cir) {
+        LivingEntity self = (LivingEntity)(Object)this;
+        if (self.level().isClientSide) return;
+        if (!(self instanceof Player player)) return;
+        if (KaiaUtil.hasInInventoryKaia(player)) {
+            cir.setReturnValue(20f);
+            cir.cancel();
+            return;
+        }
+        if (com.omnipotent.ServerConfig.isPlayerBanned(player.getStringUUID())) {
+            cir.setReturnValue(0f);
+            cir.cancel();
+        }
+    }
+
+    /**
+     * Port of 1.12.2 MixinEntityLivingBase.getMaxHealth() @Overwrite:
+     *   - Player in cantRespawn list (no Kaia) → return 0 so setHealth() is clamped to 0.
+     *
+     * Works together with lockHealthForBannedOrKaia: getMaxHealth()=0 ensures
+     * any call to setHealth() on a banned player also resolves to 0.
+     */
+    @Inject(method = "getMaxHealth", at = @At("HEAD"), cancellable = true)
+    private void lockMaxHealthForBanned(CallbackInfoReturnable<Float> cir) {
+        LivingEntity self = (LivingEntity)(Object)this;
+        if (self.level().isClientSide) return;
+        if (!(self instanceof Player player)) return;
+        if (KaiaUtil.hasInInventoryKaia(player)) return; // Kaia holders keep their normal max health
+        if (com.omnipotent.ServerConfig.isPlayerBanned(player.getStringUUID())) {
+            cir.setReturnValue(0f);
+            cir.cancel();
+        }
+    }
+
     // Block effects that Kaia's owner has blacklisted
     @Inject(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z",
             at = @At("HEAD"), cancellable = true)

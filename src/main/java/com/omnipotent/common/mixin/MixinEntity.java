@@ -14,31 +14,35 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.UUID;
-
 @Mixin(Entity.class)
 public abstract class MixinEntity implements IEntity {
 
     @Unique
     private boolean absoluteDead;
 
-    // Prevent external code from changing a player's UUID
-    @Inject(method = "setUUID(Ljava/util/UUID;)V", at = @At("HEAD"), cancellable = true)
-    private void preventUuidChange(UUID uuid, CallbackInfo ci) {
-        Entity entity = (Entity)(Object)this;
-        if (entity instanceof Player && entity.getUUID() != null
-                && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
-            ci.cancel();
-    }
+    // TODO: re-enable when verified safe in 1.20.1 — prevents external mods from
+    // changing a player's UUID (would cause Kaia to not recognize them as owner).
+    // Disabled: may interfere with legitimate UUID operations in 1.20.1.
+    //
+    // @Inject(method = "setUUID(Ljava/util/UUID;)V", at = @At("HEAD"), cancellable = true)
+    // private void preventUuidChange(UUID uuid, CallbackInfo ci) {
+    //     Entity entity = (Entity)(Object)this;
+    //     if (entity instanceof Player && entity.getUUID() != null
+    //             && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
+    //         ci.cancel();
+    // }
 
-    // Prevent Kaia player from being teleported into the void (explicit descriptor avoids overload ambiguity)
-    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"), cancellable = true)
-    private void preventVoidTeleport(double x, double y, double z, CallbackInfo ci) {
-        Entity entity = (Entity)(Object)this;
-        if (y < -10 && KaiaUtil.hasInInventoryKaia(entity)
-                && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
-            ci.cancel();
-    }
+    // TODO: re-enable when verified safe in 1.20.1 — prevents external mods from
+    // teleporting Kaia holders into the void (forced teleport abuse).
+    // Disabled: may interfere with legitimate teleport mechanics in 1.20.1.
+    //
+    // @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"), cancellable = true)
+    // private void preventVoidTeleport(double x, double y, double z, CallbackInfo ci) {
+    //     Entity entity = (Entity)(Object)this;
+    //     if (y < -10 && KaiaUtil.hasInInventoryKaia(entity)
+    //             && !UtilityHelper.injectMixinIsCallerMinecraftOrForgeClass())
+    //         ci.cancel();
+    // }
 
     // kill() bypasses hurt() — block it for Kaia players
     @Inject(method = "kill", at = @At("HEAD"), cancellable = true)

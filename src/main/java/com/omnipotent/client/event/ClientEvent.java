@@ -1,5 +1,6 @@
 package com.omnipotent.client.event;
 
+import com.omnipotent.Omnipotent;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KillPacket;
 import com.omnipotent.util.KaiaUtil;
@@ -7,10 +8,13 @@ import com.omnipotent.util.KaiaWrapper;
 import com.omnipotent.util.UtilityHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.sounds.Musics;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -72,5 +76,39 @@ public class ClientEvent {
         // Ban specific GUIs
         if (kaia.guiIsBanned(event.getNewScreen().getClass().getName()))
             event.setCanceled(true);
+    }
+
+    // ---- Sealed dimension — fog color & music ----
+    // Port of 1.12.2 WorldProviderMod.getFogColor() and getMusicType()
+
+    /** Light-blue fog (R=0.753, G=0.847, B=1.0) matching the 1.12.2 WorldProviderMod. */
+    @SubscribeEvent
+    public void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.level().dimension().equals(Omnipotent.SEALED_LEVEL)) {
+            event.setRed(0.753f);
+            event.setGreen(0.847f);
+            event.setBlue(1.0f);
+        }
+    }
+
+    /**
+     * Play menu music while in the sealed dimension (port of getMusicType → MENU).
+     * Triggers once on dimension entry to avoid spamming the music manager each tick.
+     */
+    private String lastDimension = "";
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null) { lastDimension = ""; return; }
+
+        String current = mc.player.level().dimension().location().toString();
+        if (current.equals(lastDimension)) return;
+        lastDimension = current;
+
+        if (mc.player.level().dimension().equals(Omnipotent.SEALED_LEVEL))
+            mc.getMusicManager().startPlaying(Musics.MENU);
     }
 }

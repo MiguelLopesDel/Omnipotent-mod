@@ -12,19 +12,17 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 /**
  * Dimension teleport screen. Lists all registered dimensions,
  * provides X/Y/Z coordinate inputs, and a Teleport button.
  * Port of 1.12.2 KaiaGuiDimension.
  *
- * Dimension discovery:
- *   - Integrated server (getSingleplayerServer() != null): access server directly,
- *     no packet needed — same physical machine is the logical server.
- *   - Remote client (dedicated server or someone else's LAN world): send
- *     RequestDimensionsPacket C2S; server replies with DimensionsListPacket S2C.
+ * Dimension discovery: always via RequestDimensionsPacket C2S → DimensionsListPacket S2C.
+ * GUI runs on the logical client thread; even in singleplayer the integrated server
+ * runs on a separate thread, so direct server access from the GUI is not thread-safe.
+ * Packets work correctly in all cases (singleplayer, LAN, dedicated) — in singleplayer
+ * they simply travel locally without real network I/O.
  *
  * Teleport: sends dimension ResourceLocation string (not index) so the server can
  * look it up reliably regardless of registry iteration order.
@@ -63,22 +61,9 @@ public class KaiaDimensionScreen extends KaiaListScreen {
     }
 
     private void requestDimensions() {
-        var singleplayer = Minecraft.getInstance().getSingleplayerServer();
-        if (singleplayer != null) {
-            // Integrated server — access directly, no packet needed
-            List<String> dims = StreamSupport
-                    .stream(singleplayer.getAllLevels().spliterator(), false)
-                    .map(level -> level.dimension().location().toString())
-                    .sorted()
-                    .collect(Collectors.toList());
-            pendingDims = dims;
-            buildRows();
-            updateFilter();
-        } else {
-            // Remote client — request from server via packet
-            NetworkRegister.sendToServer(new RequestDimensionsPacket());
-            // buildRows() will be triggered when DimensionsListPacket arrives
-        }
+        // Always use packet — GUI runs on the client thread, even in singleplayer
+        // the integrated server is on a separate thread so direct access is not safe.
+        NetworkRegister.sendToServer(new RequestDimensionsPacket());
     }
 
     @Override

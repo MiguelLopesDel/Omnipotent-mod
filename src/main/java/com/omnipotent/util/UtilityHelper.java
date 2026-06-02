@@ -21,6 +21,12 @@ public final class UtilityHelper {
             ChatFormatting.DARK_GRAY,   ChatFormatting.BLACK
     };
 
+    // White → Aqua → Blue cycling (used for creative tab hover tooltip)
+    private static final ChatFormatting[] SPACIAL = {
+            ChatFormatting.WHITE, ChatFormatting.AQUA, ChatFormatting.BLUE,
+            ChatFormatting.WHITE, ChatFormatting.AQUA, ChatFormatting.BLUE
+    };
+
     private UtilityHelper() {}
 
     public static boolean isPlayer(@Nullable Entity entity) {
@@ -42,6 +48,7 @@ public final class UtilityHelper {
 
     /**
      * Rainbow color cycling — each character shifts through the rainbow over time.
+     * Used for the creative tab title when the tab is selected.
      */
     public static Component coloringRainbow(String text, double delay) {
         var result = net.minecraft.network.chat.Component.empty();
@@ -50,6 +57,21 @@ public final class UtilityHelper {
             int colorIdx = (i + RAINBOW.length - offset) % RAINBOW.length;
             result.append(Component.literal(String.valueOf(text.charAt(i)))
                     .withStyle(RAINBOW[colorIdx]));
+        }
+        return result;
+    }
+
+    /**
+     * Spacial color cycling (WHITE → AQUA → BLUE) — each character shifts over time.
+     * Used for the creative tab hover tooltip, matching 1.12.2 OmnipotentTab.getSpacialName().
+     */
+    public static Component coloringSpacial(String text, double delay) {
+        var result = net.minecraft.network.chat.Component.empty();
+        int offset = (int) Math.floor((System.currentTimeMillis() & 16383L) / Math.max(delay, 0.001)) % SPACIAL.length;
+        for (int i = 0; i < text.length(); i++) {
+            int colorIdx = (i + SPACIAL.length - offset) % SPACIAL.length;
+            result.append(Component.literal(String.valueOf(text.charAt(i)))
+                    .withStyle(SPACIAL[colorIdx]));
         }
         return result;
     }

@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public class EntityEvent {
 
     /** Sync IKaiaBrand capability to server on player login (port of PlayerLoggedInEventHandler). */
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         player.getCapability(ModCapabilities.KAIA_BRAND).ifPresent(cap -> {
@@ -48,7 +48,7 @@ public class EntityEvent {
         });
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onLivingTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
 
@@ -137,14 +137,33 @@ public class EntityEvent {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    /**
+     * Port of 1.12.2 MixinEntityPlayerMp.die() rescueBeforeDeath path.
+     *
+     * MixinServerPlayer already cancels death for players WITH Kaia in inventory.
+     * This covers: player DROPPED their Kaia (in IKaiaBrand brand list, not inventory)
+     * and is dying. If any branded Kaia has rescueBeforeDeath=true → return Kaias + cancel.
+     *
+     * Priority LOWEST + receiveCanceled=true matches 1.12.2 KaiaEvent.killEvent — runs
+     * after all other mods as a final safety net.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInInventory(player);
-        if (opt.isEmpty()) return;
-        KaiaWrapper kaia = opt.get();
-        if (!kaia.getBoolean(NbtBooleanValues.rescueBeforeDeath)) return;
+        if (KaiaUtil.hasInInventoryKaia(player)) return; // MixinServerPlayer handles this
 
+        var cap = player.getCapability(ModCapabilities.KAIA_BRAND).orElse(null);
+        if (cap == null || cap.peekKaias().isEmpty()) return;
+
+        boolean shouldRescue = cap.peekKaias().stream()
+                .anyMatch(k -> new KaiaWrapper(k).getBoolean(NbtBooleanValues.rescueBeforeDeath));
+        if (!shouldRescue) return;
+
+        // Return branded Kaias to inventory (port of returnKaiaOfOwner in 1.12.2 rescue path)
+        for (var kaia : cap.popAllKaias()) {
+            if (!player.getInventory().add(kaia))
+                player.drop(kaia, false);
+        }
         player.setHealth(player.getMaxHealth());
         event.setCanceled(true);
     }
@@ -283,7 +302,7 @@ public class EntityEvent {
             event.setCanceled(true);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer respawned)) return;
 

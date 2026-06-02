@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Manages the protected-players list (playersDontKill).
@@ -125,10 +126,44 @@ public class KaiaPlayerManagerScreen extends KaiaListScreen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (nameBox.isFocused()) {
-            if (key == 257 || key == 335) { addPlayer(); return true; }
+            // Enter / Numpad Enter — add player
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                    || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+                addPlayer();
+                return true;
+            }
+            // Tab — cycle through online players matching current input (port of 1.12.2)
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
+                tabComplete();
+                return true;
+            }
             if (nameBox.keyPressed(key, scan, mods)) return true;
         }
         return super.keyPressed(key, scan, mods);
+    }
+
+    private void tabComplete() {
+        var conn = Minecraft.getInstance().getConnection();
+        if (conn == null) return;
+
+        List<String> online = conn.getOnlinePlayers().stream()
+                .map(info -> info.getProfile().getName())
+                .sorted()
+                .collect(Collectors.toList());
+
+        String typed = nameBox.getValue();
+
+        // Find all names that start with (or contain) what was typed
+        List<String> matches = online.stream()
+                .filter(n -> n.toLowerCase().startsWith(typed.toLowerCase()))
+                .collect(Collectors.toList());
+        if (matches.isEmpty()) return;
+
+        // Cycle: if current text is already an exact match, advance to the next
+        int idx = matches.indexOf(typed);
+        String next = matches.get((idx + 1) % matches.size());
+        nameBox.setValue(next);
+        nameBox.moveCursorTo(next.length());
     }
 
     @Override

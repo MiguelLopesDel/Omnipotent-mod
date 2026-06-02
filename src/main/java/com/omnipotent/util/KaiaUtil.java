@@ -180,7 +180,17 @@ public final class KaiaUtil {
      * Drop capture (autoBackPackEntities) is handled via LivingDropsEvent.
      */
     public static boolean killChoice(Entity target, Player owner, KaiaWrapper kaia) {
-        if (!checkIfKaiaCanKill(target, owner, kaia, false)) return false;
+        return killChoice(target, owner, kaia, false);
+    }
+
+    /**
+     * Same as {@link #killChoice(Entity, Player, KaiaWrapper)} but allows marking the kill
+     * as a direct player attack (left-click on entity).  When {@code directAttack=true},
+     * protected players are handled via the {@code playerDontKillInDirectAttack} flag
+     * instead of being unconditionally spared.
+     */
+    public static boolean killChoice(Entity target, Player owner, KaiaWrapper kaia, boolean directAttack) {
+        if (!checkIfKaiaCanKill(target, owner, kaia, directAttack)) return false;
 
         // banEntityToSealedDimension: teleport to sealed dimension instead of killing
         if (kaia.getBoolean(NbtBooleanValues.banEntityToSealedDimension)

@@ -95,6 +95,31 @@ public abstract class MixinPlayer implements IEntityPlayer {
         }
     }
 
+    // ---- Direct entity attack ----
+
+    /**
+     * Intercept Player.attack(Entity) when Kaia is in main hand.
+     * Replaces the vanilla pickaxe-damage attack with an absolute kill, mirroring
+     * the 1.12.2 MixinEntityPlayer.attackEntity injection.
+     *
+     * - Kills the directly targeted entity with directAttack=true so that
+     *   playerDontKillInDirectAttack is respected for protected players.
+     * - Triggers killArea() for the cone area-kill (rangeAttack > 5).
+     * - Cancels the vanilla attack entirely so the pickaxe swing is suppressed.
+     */
+    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
+    private void onKaiaDirectAttack(Entity target, CallbackInfo ci) {
+        Player player = (Player)(Object)this;
+        if (player.level().isClientSide) return;
+        Optional<KaiaWrapper> opt = KaiaUtil.findKaiaInMainHand(player);
+        if (opt.isEmpty()) return;
+
+        KaiaWrapper kaia = opt.get();
+        KaiaUtil.killChoice(target, player, kaia, true);
+        KaiaUtil.killArea(player, kaia);
+        ci.cancel();
+    }
+
     /**
      * Returns true if the call originates from code OUTSIDE minecraft/forge/omnipotent.
      * Stack depth: [0]=getStackTrace [1]=isExternalCaller [2]=inject proxy [3]=Player.drop [4]=caller

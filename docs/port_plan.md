@@ -231,14 +231,14 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `common/network/KillPacket.java` | ✅ portado | `packets/KillPacket.java` | — |
-| `common/network/MoveAndBanItemsPacket.java` | ✅ portado | `packets/MoveAndBanItemsPacket.java` | — |
-| `common/network/NetworkRegister.java` | ✅ portado | `common/network/NetworkRegister.java` | — |
-| `common/network/PlayerSyncPacket.java` | 🗑️ descartado | — | Sincronizava KaiaBrandItems com cliente; em 1.20.1 o attack targeting é server-side e PLAYER_OWNER/ATTACK_TARGET são DataParameters synced automaticamente |
-| `common/network/ReturnKaiaPacket.java` | ✅ portado | `packets/ReturnKaiaPacket.java` | — |
-| `common/network/ValidationPacket.java` | ❌ faltando | — | Packet de validação; verificar o que fazia |
-| `common/network/nbtpackets/ChangedValuePacket.java` | ✅ portado | `packets/ChangedValuePacket.java` | — |
-| `common/network/nbtpackets/KaiaNbtPacket.java` | ✅ portado | `packets/KaiaNbtPacket.java` | — |
+| `common/network/KillPacket.java` | ✅ portado | `packets/KillPacket.java` | C2S — dispara killArea() no servidor ao clicar no ar com Kaia |
+| `common/network/MoveAndBanItemsPacket.java` | ✅ portado | `packets/MoveAndBanItemsPacket.java` | C2S — 4 passagens de sweep do inventário + ban de itens suspeitos |
+| `common/network/NetworkRegister.java` | ✅ portado | `common/network/NetworkRegister.java` | SimpleNetworkWrapper → SimpleChannel; todos os packets registrados |
+| `common/network/PlayerSyncPacket.java` | 🗑️ descartado | — | S2C — sincronizava KaiaBrandItems (capability) do servidor para o cliente; em 1.20.1 IKaiaBrand é server-side only; ChangedValuePacket cobre a sync necessária (hasKaia + renderSpecialName) |
+| `common/network/ReturnKaiaPacket.java` | ✅ portado | `packets/ReturnKaiaPacket.java` | C2S — pressionar G para recuperar Kaias do IKaiaBrand; ⚠️ tem LOG.warn/LOG.info de debug para remover |
+| `common/network/ValidationPacket.java` | ✅ portado | `packets/ValidationChallengePacket.java` (S2C) + `packets/ValidationResponsePacket.java` (C2S) | 1.12.2 era um packet único; 1.20.1 dividido corretamente em challenge (servidor→cliente) + response (cliente→servidor) para handshake P-521 |
+| `common/network/nbtpackets/ChangedValuePacket.java` | ✅ portado | `packets/ChangedValuePacket.java` | S2C — sincroniza hasKaia + renderSpecialName para clientes próximos (substitui PlayerSyncPacket para fins de renderização) |
+| `common/network/nbtpackets/KaiaNbtPacket.java` | ✅ portado | `packets/KaiaNbtPacket.java` | C2S — packet geral de mutação NBT da Kaia (booleans, ints, strings, encantamentos, efeitos, dimensões) |
 
 ---
 

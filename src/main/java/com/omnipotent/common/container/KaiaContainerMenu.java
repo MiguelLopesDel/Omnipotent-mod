@@ -121,10 +121,10 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++)
             this.addSlot(new Slot(playerInv, col, col * 18 + 8, 232));
 
-        // Furnace — 3 slots below craft area (right column, y=135)
-        this.addSlot(new Slot(furnaceFuel,   0, 187, 135));    // FURNACE_FUEL
-        this.addSlot(new Slot(furnaceInput,  0, 205, 135));    // FURNACE_INPUT
-        this.addSlot(new KaiaSlot(furnaceOutput, 0, 223, 135)); // FURNACE_OUTPUT
+        // Furnace — 3 slots aligned to texture cells (x=181/199/217, y=125)
+        this.addSlot(new Slot(furnaceFuel,   0, 181, 125));    // FURNACE_FUEL
+        this.addSlot(new Slot(furnaceInput,  0, 199, 125));    // FURNACE_INPUT
+        this.addSlot(new KaiaSlot(furnaceOutput, 0, 217, 125)); // FURNACE_OUTPUT
     }
 
     private static ItemStack findKaia(Inventory playerInv) {

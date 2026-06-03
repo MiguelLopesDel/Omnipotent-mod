@@ -118,11 +118,6 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         int titleW = this.font.width("Kaia");
         gfx.drawString(this.font, pageInfo,  leftPos + 173 + titleW, topPos + 8, 0x555555, false);
 
-        // ── Furnace labels — above furnace slots (slots at y=135) ─────────────
-        gfx.drawString(this.font, "F",   leftPos + 190, topPos + 124, 0x404040, false);
-        gfx.drawString(this.font, "I",   leftPos + 208, topPos + 124, 0x404040, false);
-        gfx.drawString(this.font, "Out", leftPos + 222, topPos + 124, 0x404040, false);
-
         // ── Highlight search results on current page ───────────────────────────
         if (!highlightedSlots.isEmpty() && lastSearch.equals(searchBox.getValue())) {
             int curPage = menu.getCurrentPage();

@@ -47,7 +47,7 @@ public class EntityEvent {
             IBlockMode blockMode = sp.getCapability(ModCapabilities.BLOCK_MODE).orElse(null);
             if (blockMode != null) {
                 boolean blockCreative  = blockMode.getBlockCreativeMode() && sp.isCreative();
-                boolean blockSpectator = blockMode.getBlockNoEditMode() && sp.isSpectator();
+                boolean blockSpectator = blockMode.getBlockNoEditMode() && !sp.mayBuild();
                 if (blockCreative || blockSpectator)
                     sp.setGameMode(GameType.SURVIVAL);
             }

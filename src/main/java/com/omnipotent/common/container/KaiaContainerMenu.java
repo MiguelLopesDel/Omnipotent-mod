@@ -123,7 +123,9 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         this.addSlot(new Slot(furnaceInput, 0, 181, 125) {   // FURNACE_INPUT
             @Override public void setChanged() { super.setChanged(); trySmelt(); }
         });
-        this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125)); // FURNACE_OUTPUT
+        this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125) {  // FURNACE_OUTPUT
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+        });
     }
 
     private static ItemStack findKaia(Inventory playerInv) {
@@ -224,27 +226,34 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     private void trySmelt() {
         if (this.player.level().isClientSide) return;
         ItemStack input = furnaceInput.getItem(0);
+        if (input.isEmpty()) return;  // guard before log — avoids noise on empty calls
+
         OmniLog.dev(() -> "trySmelt: input=" + input.getItem().getDescriptionId() + " x" + input.getCount());
-        if (input.isEmpty()) return;
-        var recipe = this.player.level().getRecipeManager()
+
+        var recipeOpt = this.player.level().getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, furnaceInput, this.player.level());
-        if (recipe.isEmpty()) {
+        if (recipeOpt.isEmpty()) {
             OmniLog.dev(() -> "trySmelt: no smelting recipe for " + input.getItem().getDescriptionId());
             return;
         }
-        ItemStack result = recipe.get().getResultItem(this.player.level().registryAccess());
+
+        ItemStack resultOne = recipeOpt.get().getResultItem(this.player.level().registryAccess());
+        int inputCount    = input.getCount();
+        int newOutput     = resultOne.getCount() * inputCount;
         ItemStack current = furnaceOutput.getItem(0);
+
         if (!current.isEmpty()) {
-            if (!ItemStack.isSameItem(current, result)) return;
-            if (current.getCount() + result.getCount() > current.getMaxStackSize()) return;
+            if (!ItemStack.isSameItem(current, resultOne)) return;
+            newOutput = current.getCount() + newOutput; // merge into existing
         }
-        input.shrink(1);
-        if (input.isEmpty()) furnaceInput.setItem(0, ItemStack.EMPTY);
-        if (current.isEmpty())
-            furnaceOutput.setItem(0, result.copy());
-        else
-            current.grow(result.getCount());
-        OmniLog.dev(() -> "trySmelt: smelted → " + result.getItem().getDescriptionId());
+
+        final int finalOutput = newOutput;
+        // Consume entire input stack and produce full output at once
+        furnaceInput.setItem(0, ItemStack.EMPTY);
+        furnaceOutput.setItem(0, resultOne.copyWithCount(finalOutput));
+
+        OmniLog.dev(() -> "trySmelt: " + inputCount + "x → " + finalOutput + "x "
+                + resultOne.getItem().getDescriptionId());
     }
 
     @Override

@@ -180,7 +180,7 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
             net.minecraft.world.inventory.Slot hovered = null;
             for (net.minecraft.world.inventory.Slot s : menu.slots) {
                 int sx = leftPos + s.x, sy = topPos + s.y;
-                if (mouseX >= sx && mouseX < sx + 16 && mouseY >= sy && mouseY < sy + 16) {
+                if (mouseX >= sx - 1 && mouseX < sx + 17 && mouseY >= sy - 1 && mouseY < sy + 17) {
                     hovered = s;
                     break;
                 }

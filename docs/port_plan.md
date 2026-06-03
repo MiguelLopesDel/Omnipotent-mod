@@ -246,7 +246,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `common/specialgui/ContainerKaia.java` | ✅ portado | `common/container/KaiaContainerMenu.java` | — |
+| `common/specialgui/ContainerKaia.java` | ✅ portado | `common/container/KaiaContainerMenu.java` | Expandido: adicionou crafting 3×3 + furnace; slot IDs: 0=craft result, 1-9=craft matrix, 10-90=backpack, 91-117=player inv, 118-126=hotbar, 127=furnace fuel, 128=input, 129=output |
 | `common/specialgui/CraftInventory.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
 | `common/specialgui/GUIContainerKaia.java` | ✅ portado | `client/gui/KaiaBackpackScreen.java` | — |
 | `common/specialgui/IContainer.java` | 🗑️ descartado | — | Interface hasInventory/getInventory absorvida no construtor do KaiaContainerMenu; Kaia 1.20.1 constrói InventoryKaia diretamente sem essa abstração |
@@ -254,9 +254,9 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `common/specialgui/InventoryKaiaCraft.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
 | `common/specialgui/SlotCraftKaia.java` | 🗑️ descartado | — | `ResultSlot` vanilla cobre o caso |
 | `common/specialgui/SlotFurnaceKaia.java` | ✅ portado | `KaiaContainerMenu.trySmelt()` | Sem slot especial — lógica de instant smelt portada em trySmelt(): ao colocar item no FURNACE_INPUT (slot 128), resultado vai para FURNACE_OUTPUT (slot 129) imediatamente sem fuel nem tempo; fuel slot (127) existe no GUI mas não é consumido |
-| `common/specialgui/net/KaiaContainerOpenPackte.java` | ✅ portado | `packets/OpenBackpackPacket.java` | — |
-| `common/specialgui/net/KaiaContainerPacket.java` | ❌ faltando | — | Packet de dados do container; verificar se ainda necessário |
-| `common/specialgui/net/KaiaSlotChangePacket.java` | ❌ faltando | — | Packet de mudança de slot; verificar se substituído por vanilla sync |
+| `common/specialgui/net/KaiaContainerOpenPackte.java` | ✅ portado | `packets/OpenBackpackPacket.java` | C2S — abre container; 1.20.1 usa NetworkHooks.openScreen() + passa NBT do servidor via extraData para evitar estado stale no cliente |
+| `common/specialgui/net/KaiaContainerPacket.java` | ✅ portado | `packets/KaiaPagePacket.java` | C2S — navegação de páginas; 1.12.2: só prev/next; 1.20.1: dir=0/1 prev/next + dir=2 sort + dir=3 jump-to-page |
+| `common/specialgui/net/KaiaSlotChangePacket.java` | ✅ portado | `MixinClientboundContainerSetSlotPacket` + `MixinClientboundContainerSetContentPacket` | S2C — sync customizado de slots com large stack support; na 1.20.1 o mesmo fix (int em vez de byte para count) é aplicado via @Redirect nos dois packets vanilla, sem packet customizado |
 
 ---
 

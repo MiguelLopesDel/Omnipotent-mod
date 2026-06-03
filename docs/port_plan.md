@@ -290,7 +290,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `util/KaiaWrapper.java` | ✅ portado | `util/KaiaWrapper.java` | — |
 | `util/MethodRequirement.java` | 🗑️ descartado | — | Helper exclusivo de MixinEventBus (que já foi descartado); wrappava Method e gerava descriptor bytecode para análise ASM de anti-cheat — sem outro caller |
 | `util/ModLogger.java` | 🗑️ descartado | — | `LogUtils.getLogger()` substitui |
-| `util/NbtListUtil.java` | ❌ faltando | — | Utilitários de ListTag NBT; verificar se absorvido em KaiaWrapper |
+| `util/NbtListUtil.java` | 🗑️ descartado | — | Existia porque NBTTagList da 1.12.2 não tinha getString(i) e toString() retornava strings com aspas — toda a camada de strip de aspas é obsoleta; divisionUUIDAndName → KaiaConstantsNbt.PLAYER_SEPARATOR; getValueOfElementsOfNbtList → SpawnControl usa ListTag.getString(i) direto; ops de lista → absorvidas em KaiaWrapper |
 | `util/OptionalMod.java` | 🗑️ descartado | — | Backport de Optional para Java 8; Java 17 já tem Optional nativo |
 | `util/Teleporte.java` | ❌ faltando | — | Utilitário de teleporte; verificar o que fazia |
 | `util/TickScheduler.java` | ✅ portado | `util/TickScheduler.java` | — |

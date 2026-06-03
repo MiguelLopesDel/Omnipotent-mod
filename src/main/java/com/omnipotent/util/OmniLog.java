@@ -27,6 +27,14 @@ public final class OmniLog {
     // strings from call sites so the map stays bounded.
     private static final ConcurrentHashMap<String, Long> THROTTLE = new ConcurrentHashMap<>();
 
+    static {
+        // Diagnóstico de inicialização — sempre visível via stdout independente do log4j2.
+        // Remove quando os logs debug estiverem a funcionar.
+        System.out.println("[OmniLog] loaded | logger=" + LOG.getName()
+                + " | isDebugEnabled=" + LOG.isDebugEnabled()
+                + " | class=" + LOG.getClass().getSimpleName());
+    }
+
     private OmniLog() {}
 
     // -----------------------------------------------------------------------

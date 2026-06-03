@@ -202,7 +202,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinListenerList.java` | 🗑️ descartado | — | Decidido: não implementar |
 | `mixin/MixinMinecraft.java` | 🗑️ descartado | — | Era só @Accessor de ModelManager via IMinecraftAcessor; método público em 1.20.1, accessor desnecessário |
 | `mixin/MixinMouseHelper.java` | ✅ portado | `MixinMouseHandler.java` | grabMouse() bloqueado para Kaia holders quando caller não é Minecraft.setScreen() (equivalente de setIngameFocus na 1.12.2); inclui bloqueio do path interno do MouseHandler ao clicar, fiel à 1.12.2 |
-| `mixin/MixinRenderItem.java` | ✅ portado | `MixinItemRenderer.java` | Rainbow glint |
+| `mixin/MixinRenderItem.java` | ✅ portado | `MixinItemRenderer.java` + `MixinGuiGraphics.java` | Rainbow glint em MixinItemRenderer; abreviação de count (K/M/G) em MixinGuiGraphics (método moveu de RenderItem para GuiGraphics em 1.20.1) |
 | `mixin/MixinRenderItemHammerLib.java` | ❌ faltando | — | HammerCore TEM versão 1.20.1. Avaliar se o conflito com MixinRenderItem persiste antes de portar. Dependente da avaliação do IMixinPluginMod. |
 | `mixin/MixinSPacketSetSlot.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |
 | `mixin/MixinSPacketWindowItems.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |

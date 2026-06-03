@@ -286,7 +286,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `util/DataPos.java` | 🗑️ descartado | — | Record (X,Y,Z) com @Desugar (Jabel); usado como offset de posição em kaiaSummonSwords (new DataPos(0.5, 13, 0.5)); em 1.20.1 spawnKaiaEntity() usa lógica interna sem precisar de DataPos |
 | `util/KaiaConstantsNbt.java` | ✅ portado | `util/KaiaConstantsNbt.java` | — |
 | `util/KaiaInventory.java` | 🗑️ descartado | — | InventoryBasic(9) simples; dead code no estado final 1.12.2 — sem referências fora da própria classe; funcionalidade coberta por InventoryKaia |
-| `util/KaiaUtil.java` | ✅ portado | `util/KaiaUtil.java` | — |
+| `util/KaiaUtil.java` | ✅ portado | `util/KaiaUtil.java` | 945→745 linhas; métodos consolidados (checkIfKaiaCanKill absorve entityFriend*/entityPlayer*/wolf checks); killChoice unifica killMobs+killPlayer+verifyFire+lightBolts+dennySpawn; verifyAndManagerAutoBackEntities substituído por omnipotentForceDrops+LivingDropsEvent; setReaperEnchant→DragonicIntegration; returnKaiaOfOwner→ReturnKaiaPacket; kaiaSummonSwords→summonKaiaEntities; 2 bugs corrigidos: entityFriendCanKilledByKaia respeitava directAttack (left-click mata friendly mesmo com flag=false); PartEntity (Ender Dragon) redirecionava kill para pai |
 | `util/KaiaWrapper.java` | ✅ portado | `util/KaiaWrapper.java` | — |
 | `util/MethodRequirement.java` | ❌ faltando | — | Verificar o que fazia |
 | `util/ModLogger.java` | 🗑️ descartado | — | `LogUtils.getLogger()` substitui |

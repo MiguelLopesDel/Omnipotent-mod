@@ -208,6 +208,12 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
         return omnipotentForceDrops || rules.getBoolean(key);
     }
 
+    // TODO: port de 1.12.2 MixinEntityLivingBase @WrapOperation em prevCameraPitch —
+    // impedia que mods manipulassem a câmera de Kaia holders (limitava a variação de
+    // prevCameraPitch a 5.0F por tick). Ficou mal implementado na 1.12.2 e o campo
+    // prevCameraPitch não existe mais em LivingEntity na 1.20.1 (movido para o cliente).
+    // Reativar quando houver um caminho claro para o equivalente 1.20.1.
+
     @Override
     public void setAbsoluteHealth(float health) {
         // Write directly to the DataParameter, bypassing setHealth() and any other

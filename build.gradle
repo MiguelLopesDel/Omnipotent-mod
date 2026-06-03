@@ -113,14 +113,10 @@ legacyForge {
 
             // ================================================================
             // HOTSWAP / DCEVM — development hot-reload
-            // Requires: JetBrains JDK (JBR) com suporte a DCEVM.
-            // O flag só é adicionado quando a JDK a correr o Gradle é da JetBrains
-            // (outras JDKs não suportam AllowEnhancedClassRedefinition e crasham).
+            // Only functional on JetBrains JDK (JBR); ignored silently on other JDKs.
             // ================================================================
-            def jvmVendor = System.getProperty('java.vm.vendor') ?: ''
-            if (jvmVendor.contains('JetBrains')) {
-                jvmArgument '-XX:+AllowEnhancedClassRedefinition'
-            }
+            jvmArgument '-XX:+IgnoreUnrecognizedVMOptions'
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
 
             // HotswapAgent (optional extra plugins for DCEVM)
             // If you have hotswap-agent.jar, uncomment:

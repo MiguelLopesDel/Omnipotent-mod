@@ -38,9 +38,9 @@ public abstract class MixinMouseHandler {
 
         StackTraceElement[] trace = Thread.currentThread().getStackTrace();
         if (trace.length > 3) {
-            StackTraceElement caller = trace[3];
-            if (!caller.getClassName().equals("net.minecraft.client.Minecraft")
-                    || !caller.getMethodName().equals("setScreen"))
+            String caller = trace[3].getClassName();
+            if (!caller.equals("net.minecraft.client.Minecraft")
+                    && !caller.equals("net.minecraft.client.MouseHandler"))
                 ci.cancel();
         }
     }

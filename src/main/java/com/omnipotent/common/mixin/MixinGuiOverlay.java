@@ -40,8 +40,9 @@ public abstract class MixinGuiOverlay {
                     || key.equals(playerDontKillInDirectAttack.getValue()))
                 continue;
             boolean val = kaia.getBoolean(flag);
+            String label = net.minecraft.client.resources.language.I18n.get("guikaia.config." + key);
             lines.add(Component.literal(net.minecraft.ChatFormatting.GOLD
-                    + flag.getValue() + ": "
+                    + label + ": "
                     + (val ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED)
                     + val));
         }

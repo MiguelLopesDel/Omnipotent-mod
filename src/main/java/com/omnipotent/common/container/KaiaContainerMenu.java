@@ -119,11 +119,11 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             this.addSlot(new Slot(playerInv, col, col * 18 + 8, 232));
 
         // Furnace — 2 slots: input (181,125) + output (199,125); no fuel, smelt is instant
-        this.addSlot(new Slot(furnaceInput,  0, 181, 125));    // FURNACE_INPUT
+        // Input slot calls trySmelt() on every change via setChanged() override.
+        this.addSlot(new Slot(furnaceInput, 0, 181, 125) {   // FURNACE_INPUT
+            @Override public void setChanged() { super.setChanged(); trySmelt(); }
+        });
         this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125)); // FURNACE_OUTPUT
-
-        // Register menu as listener so slotsChanged(furnaceInput) fires → trySmelt()
-        furnaceInput.addListener(this);
     }
 
     private static ItemStack findKaia(Inventory playerInv) {

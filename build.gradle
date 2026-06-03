@@ -184,6 +184,9 @@ dependencies {
     modLocalRuntime "mezz.jei:jei-1.20.1-forge:${jei_version}"
 
     // Draconic Evolution — optional integration (mob soul drops via Reaper enchantment).
+    // compileOnly so we can call DE APIs directly (no reflection) — guarded by ModList.isLoaded check at runtime.
+    modCompileOnly "curse.maven:draconic-evolution-223565:6793843"
+    modCompileOnly "curse.maven:brandons-core-231382:5422013"
     modLocalRuntime "curse.maven:draconic-evolution-223565:6793843"
     modLocalRuntime "curse.maven:brandons-core-231382:5422013"
 

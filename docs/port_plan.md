@@ -201,7 +201,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinKillCommand.java` | ✅ portado | `MixinKillCommand.java` | /kill bloqueado para Kaia holders e ItemEntities Kaia; bug corrigido (findEntities retorna .toList() imutável — removeIf causava UnsupportedOperationException); kaiaKillCommandMessage portado como broadcastSystemMessage translatable; replica lógica do kill para entidades não-protegidas |
 | `mixin/MixinListenerList.java` | 🗑️ descartado | — | Decidido: não implementar |
 | `mixin/MixinMinecraft.java` | 🗑️ descartado | — | Era só @Accessor de ModelManager via IMinecraftAcessor; método público em 1.20.1, accessor desnecessário |
-| `mixin/MixinMouseHelper.java` | ❌ faltando | — | Bloqueava grabMouseCursor() para Kaia holders quando chamado por código externo (não de Minecraft.setIngameFocus); em 1.20.1 equivale a MouseHandler.grabMouse(); avaliar se necessário |
+| `mixin/MixinMouseHelper.java` | ✅ portado | `MixinMouseHandler.java` | grabMouse() bloqueado para Kaia holders quando caller não é Minecraft.setScreen() (equivalente de setIngameFocus na 1.12.2); inclui bloqueio do path interno do MouseHandler ao clicar, fiel à 1.12.2 |
 | `mixin/MixinRenderItem.java` | ✅ portado | `MixinItemRenderer.java` | Rainbow glint |
 | `mixin/MixinRenderItemHammerLib.java` | ❌ faltando | — | HammerCore TEM versão 1.20.1. Avaliar se o conflito com MixinRenderItem persiste antes de portar. Dependente da avaliação do IMixinPluginMod. |
 | `mixin/MixinSPacketSetSlot.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |

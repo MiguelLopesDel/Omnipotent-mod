@@ -25,6 +25,7 @@
     "MixinGuiGraphics",
     "MixinGuiOverlay",
     "MixinItemRenderer",
+    "MixinMouseHandler",
     "MixinShaderInstance"
   ],
   "server": [

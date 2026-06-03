@@ -121,5 +121,6 @@
   "key.omnipotent.show_info": "Alternar Info da Kaia",
   "key.omnipotent.return_kaia": "Retornar Kaia",
   "key.omnipotent.get_kaia_between_saves": "Recuperar Kaia dos Saves",
-  "container.omnipotent.kaia": "Mochila Kaia"
+  "container.omnipotent.kaia": "Mochila Kaia",
+  "omnipotent.message.beyond_commands": "O JOGADOR %s ESTA ALÉM DOS COMANDOS"
 }

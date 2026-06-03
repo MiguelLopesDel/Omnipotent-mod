@@ -90,9 +90,10 @@ public abstract class MixinInventory {
     }
 
     private net.minecraft.network.chat.Component buildBeyondCommandsMsg() {
-        String lang = player.level().isClientSide ? "en_us" : "en_us";
-        String msg = "THE PLAYER " + player.getName().getString() + " IS BEYOND THE COMMANDS";
-        return net.minecraft.network.chat.Component.literal(
-                net.minecraft.ChatFormatting.DARK_RED + msg);
+        // Each player sees this in their own language via the translatable component.
+        // Port of 1.12.2 FMLCommonHandler.getCurrentLanguage() pt_br/en check.
+        return net.minecraft.network.chat.Component
+                .translatable("omnipotent.message.beyond_commands", player.getDisplayName())
+                .withStyle(net.minecraft.ChatFormatting.DARK_RED);
     }
 }

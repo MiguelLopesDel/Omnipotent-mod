@@ -29,7 +29,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
 | `acessor/IEntity.java` | ✅ portado | `acessor/IEntity.java` | — |
-| `acessor/IEntityLightningBoltAcessor.java` | ❌ faltando | — | Avaliar junto com `MixinIEntityLightningBolt` e `EntityStruckByLightningEventListener` |
+| `acessor/IEntityLightningBoltAcessor.java` | 🗑️ descartado | — | Substituído por CustomLightningBolt entity + RainbowLightningRenderer em 1.20.1; accessor de lightningState/boltLivingTime/effectOnly não é mais necessário |
 | `acessor/IEntityLivingBase.java` | 🔄 parcial | `acessor/IEntityLivingBase.java` | Falta: `isLoliDead`, `loliDeathTime`, `loliCool` (integração CrazyMonsters) |
 | `acessor/IEntityLivingBaseAcessor.java` | ✅ portado | `acessor/IEntityLivingBaseAcessor.java` | `setlastDamageSource` + `setlastDamageStamp`; `setRecentlyHit` substituído por `creditKillToPlayer` |
 | `acessor/IEntityPlayer.java` | ✅ portado | `acessor/IEntityPlayer.java` | — |
@@ -195,8 +195,8 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinGuiIngameForge.java` | ✅ portado | `MixinGuiOverlay.java` | HUD overlay com flags NbtBooleanValues da Kaia; 1.12.2 usava GuiUtils.drawHoveringText (tooltip popup), 1.20.1 usa GuiGraphics direto |
 | `mixin/MixinGuiTextField.java` | 🗑️ descartado | — | Era @Accessor de enabledColor de GuiTextField via IGuiTextFieldAcessor; accessor desnecessário pois EditBox.setTextColor() é público em 1.20.1 |
 | `mixin/MixinGuiUtils.java` | ✅ portado | `client/event/KaiaTooltipEvent.java` | @Overwrite de drawHoveringText → subscriber de RenderTooltipEvent.Color; 3 opções de cor rainbow (optionOfColor 1-3) + cor especial ao segurar Kaia; 42 cores ciclando (7×yellow/cyan/blue/red/green/magenta) |
-| `mixin/MixinIEntityLightningBolt.java` | ❌ faltando | — | Lightning bolt accessor/inject |
-| `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clear, dropAll, add, setItem, removeItem |
+| `mixin/MixinIEntityLightningBolt.java` | 🗑️ descartado | — | Era @Accessor de lightningState/boltLivingTime/effectOnly de EntityLightningBolt; 1.20.1 usa CustomLightningBolt entity própria com RainbowLightningRenderer, tornando o accessor obsoleto |
+| `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clear/dropAll/add/setItem/removeItem portados; buildBeyondCommandsMsg corrigido para Component.translatable() (1.12.2 checava língua do servidor manualmente); clear() @Overwrite não portado mas coberto implicitamente por preventServerDeath que cancela die() antes de clearContent() |
 | `mixin/MixinKeyBinding.java` | ❌ faltando | — | Verificar o que fazia; pode ser 🗑️ |
 | `mixin/MixinKillCommand.java` | ✅ portado | `MixinKillCommand.java` | — |
 | `mixin/MixinListenerList.java` | 🗑️ descartado | — | Decidido: não implementar |

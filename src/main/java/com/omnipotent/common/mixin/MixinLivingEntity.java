@@ -4,6 +4,7 @@ import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.acessor.IEntityLivingBaseAcessor;
 import com.omnipotent.util.KaiaUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -148,7 +149,10 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
 
     @Override
     public void setAbsoluteHealth(float health) {
-        ((LivingEntity)(Object)this).setHealth(health);
+        // Write directly to the DataParameter, bypassing setHealth() and any other
+        // overrides/injects (including our own lockSetHealthForKaia).
+        LivingEntity self = (LivingEntity)(Object)this;
+        self.getEntityData().set(DATA_HEALTH_ID, Mth.clamp(health, 0.0F, self.getMaxHealth()));
     }
 
     /**

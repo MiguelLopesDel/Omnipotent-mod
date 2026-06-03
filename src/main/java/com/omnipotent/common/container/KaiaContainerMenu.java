@@ -195,6 +195,12 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
     @Override
     public void slotsChanged(Container container) {
+        String name = container == craftMatrix ? "craftMatrix"
+                    : container == craftResult  ? "craftResult"
+                    : container == furnaceInput  ? "furnaceInput"
+                    : container == furnaceOutput ? "furnaceOutput"
+                    : "backpack/other";
+        OmniLog.dev(() -> "slotsChanged: container=" + name);
         super.slotsChanged(container);
         if (container == this.craftMatrix) {
             Level level = this.player.level();
@@ -248,6 +254,8 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
+        OmniLog.dev(() -> "quickMove: slot=" + index + " (" + slotCategory(index) + ")"
+                + " item=" + stack.getItem().getDescriptionId() + " x" + stack.getCount());
 
         if (index == CRAFT_RESULT || index == FURNACE_OUTPUT) {
             if (!moveItemStackTo(stack, BACKPACK_START, FURNACE_INPUT, true))
@@ -345,6 +353,15 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      */
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        String slotInfo = slotId >= 0 && slotId < slots.size()
+                ? "slot=" + slotId + "(" + slotCategory(slotId) + ")"
+                  + " item=" + (slots.get(slotId).hasItem()
+                        ? slots.get(slotId).getItem().getDescriptionId() + "x" + slots.get(slotId).getItem().getCount()
+                        : "empty")
+                : "slot=" + slotId + "(outside)";
+        String carriedStr = getCarried().isEmpty() ? "empty" : getCarried().getItem().getDescriptionId() + "x" + getCarried().getCount();
+        OmniLog.dev(() -> "clicked: " + slotInfo + " btn=" + button + " type=" + clickType + " carried=" + carriedStr);
+
         if (clickType == ClickType.PICKUP_ALL && button == 0 && slotId >= 0 && slotId < this.slots.size()) {
             Slot targetSlot = this.slots.get(slotId);
             ItemStack carried = this.getCarried();
@@ -415,6 +432,34 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         } else {
             root.remove(CRAFT_MATRIX_KEY);
         }
+    }
+
+    /** Human-readable slot category for debug logs. */
+    public String slotCategory(int id) {
+        if (id == CRAFT_RESULT)    return "craft_result";
+        if (id <= CRAFT_MATRIX_END) return "craft[" + (id - CRAFT_MATRIX_START) + "]";
+        if (id <= BACKPACK_END)    return "bp[" + (id - BACKPACK_START) + "]";
+        if (id < PLAYER_HOTBAR_START) return "inv[" + (id - PLAYER_INV_START) + "]";
+        if (id <= PLAYER_LAST)    return "hotbar[" + (id - PLAYER_HOTBAR_START) + "]";
+        if (id == FURNACE_INPUT)  return "furnace_in";
+        if (id == FURNACE_OUTPUT) return "furnace_out";
+        return "unknown";
+    }
+
+    /**
+     * Dumps all slot IDs with screen-relative positions and categories.
+     * Called once from KaiaBackpackScreen.init() for layout debugging.
+     */
+    public void dumpSlotMap() {
+        if (!OmniLog.DEV) return;
+        StringBuilder sb = new StringBuilder("SlotMap (total=" + slots.size() + "):\n");
+        for (int i = 0; i < slots.size(); i++) {
+            Slot s = slots.get(i);
+            sb.append(String.format("  [%3d] %-20s x=%-4d y=%-4d item=%s\n",
+                    i, slotCategory(i), s.x, s.y,
+                    s.hasItem() ? s.getItem().getItem().getDescriptionId() + "x" + s.getItem().getCount() : "-"));
+        }
+        OmniLog.dev(sb::toString);
     }
 
     /** Restore craft matrix items from NBT saved in a previous session. */

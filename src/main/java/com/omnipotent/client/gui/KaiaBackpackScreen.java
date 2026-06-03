@@ -61,6 +61,7 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         super.init();
         OmniLog.dev(() -> "KaiaBackpackScreen.init: leftPos=" + leftPos + " topPos=" + topPos
                 + " screen=" + this.width + "x" + this.height);
+        menu.dumpSlotMap();
 
         // ── LEFT panel header: search field spanning the backpack width ──────
         searchBox = new EditBox(font, leftPos + 8, topPos + 2, 158, 9,
@@ -170,6 +171,31 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         } else {
             lastHoveredSlotId = -1;
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (OmniLog.DEV) {
+            // Determine which slot (if any) is under the cursor
+            net.minecraft.world.inventory.Slot hovered = null;
+            for (net.minecraft.world.inventory.Slot s : menu.slots) {
+                int sx = leftPos + s.x, sy = topPos + s.y;
+                if (mouseX >= sx && mouseX < sx + 16 && mouseY >= sy && mouseY < sy + 16) {
+                    hovered = s;
+                    break;
+                }
+            }
+            final net.minecraft.world.inventory.Slot hs = hovered;
+            OmniLog.dev(() -> "mouseClicked: btn=" + button
+                    + " pos=(" + (int)mouseX + "," + (int)mouseY + ")"
+                    + (hs != null
+                        ? " → slot=" + hs.index + "(" + menu.slotCategory(hs.index) + ")"
+                          + " item=" + (hs.hasItem()
+                              ? hs.getItem().getItem().getDescriptionId() + "x" + hs.getItem().getCount()
+                              : "empty")
+                        : " → no slot"));
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override

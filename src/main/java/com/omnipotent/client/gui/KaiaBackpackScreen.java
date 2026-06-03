@@ -5,6 +5,7 @@ import com.omnipotent.Omnipotent;
 import com.omnipotent.common.container.KaiaContainerMenu;
 import com.omnipotent.common.network.NetworkRegister;
 import com.omnipotent.common.network.packets.KaiaPagePacket;
+import com.omnipotent.util.OmniLog;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -49,15 +50,19 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         this.imageHeight = 256;
         this.inventoryLabelY = -1000; // suppress vanilla "Inventory" label
         this.titleLabelY     = -1000; // suppress vanilla title — we draw it manually with page info
+        OmniLog.dev(() -> "KaiaBackpackScreen: open — page=" + menu.getCurrentPage()
+                + "/" + menu.getMaxPage()
+                + " slots=" + menu.slots.size()
+                + " screenSize=" + this.width + "x" + this.height);
     }
 
     @Override
     protected void init() {
         super.init();
+        OmniLog.dev(() -> "KaiaBackpackScreen.init: leftPos=" + leftPos + " topPos=" + topPos
+                + " screen=" + this.width + "x" + this.height);
 
         // ── LEFT panel header: search field spanning the backpack width ──────
-        // Height=9 matches the 8 px font + 1 px padding, staying flush with the
-        // header strip above the backpack grid (slots start at y=8).
         searchBox = new EditBox(font, leftPos + 8, topPos + 2, 158, 9,
                 Component.literal(""));
         searchBox.setHint(Component.literal("Find..."));
@@ -66,21 +71,23 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         addRenderableWidget(searchBox);
 
         // ── RIGHT panel nav row: [<][*][>] at y=22 ───────────────────────────
-        prevButton = addRenderableWidget(Button.builder(Component.literal("<"), b ->
-                NetworkRegister.sendToServer(new KaiaPagePacket(0, 0)))
-                .pos(leftPos + 173, topPos + 22).size(13, 18).build());
+        prevButton = addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+                OmniLog.dev(() -> "nav: prev — from page " + menu.getCurrentPage());
+                NetworkRegister.sendToServer(new KaiaPagePacket(0, 0));
+        }).pos(leftPos + 173, topPos + 22).size(13, 18).build());
 
-        sortButton = addRenderableWidget(Button.builder(Component.literal("*"), b ->
-                NetworkRegister.sendToServer(new KaiaPagePacket(2, 0)))
-                .pos(leftPos + 188, topPos + 22).size(13, 18).build());
+        sortButton = addRenderableWidget(Button.builder(Component.literal("*"), b -> {
+                OmniLog.dev(() -> "nav: sort — page " + menu.getCurrentPage()
+                        + " loadedPages=" + menu.kaiaInventory.getLoadedPageCount());
+                NetworkRegister.sendToServer(new KaiaPagePacket(2, 0));
+        }).pos(leftPos + 188, topPos + 22).size(13, 18).build());
 
-        nextButton = addRenderableWidget(Button.builder(Component.literal(">"), b ->
-                NetworkRegister.sendToServer(new KaiaPagePacket(1, 0)))
-                .pos(leftPos + 203, topPos + 22).size(13, 18).build());
+        nextButton = addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+                OmniLog.dev(() -> "nav: next — from page " + menu.getCurrentPage());
+                NetworkRegister.sendToServer(new KaiaPagePacket(1, 0));
+        }).pos(leftPos + 203, topPos + 22).size(13, 18).build());
 
-        // Jump-to-page box — sits in the 10 px gap between nav row (ends y=40)
-        // and craft matrix (starts y=52). Width=63 gives plenty of room for 3 digits.
-        // Shows the current page when not focused; user types to jump.
+        // Jump-to-page box
         jumpBox = new EditBox(font, leftPos + 173, topPos + 42, 63, 10,
                 Component.literal(""));
         jumpBox.setMaxLength(3);
@@ -89,8 +96,10 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         jumpBox.setResponder(s -> {
             try {
                 int page = Integer.parseInt(s.trim());
-                if (page >= 1 && page <= menu.getMaxPage() && page - 1 != menu.getCurrentPage())
+                if (page >= 1 && page <= menu.getMaxPage() && page - 1 != menu.getCurrentPage()) {
+                    OmniLog.dev(() -> "nav: jump to page " + page + " (from " + (menu.getCurrentPage() + 1) + ")");
                     NetworkRegister.sendToServer(new KaiaPagePacket(3, page - 1));
+                }
             } catch (NumberFormatException ignored) {}
         });
         addRenderableWidget(jumpBox);
@@ -103,6 +112,9 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         if (!query.isEmpty()) {
             for (var entry : this.menu.kaiaInventory.search(query))
                 highlightedSlots.add(entry.getKey() * 81 + entry.getValue());
+            OmniLog.dev(() -> "search: query=\"" + query + "\" hits=" + highlightedSlots.size());
+        } else {
+            OmniLog.dev("search: cleared");
         }
     }
 
@@ -110,6 +122,9 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
     protected void renderBg(GuiGraphics gfx, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         gfx.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        OmniLog.devT("backpack.renderBg", 5_000, () -> "renderBg: page=" + menu.getCurrentPage()
+                + " highlighted=" + highlightedSlots.size()
+                + " search=\"" + lastSearch + "\"");
 
         // ── Right panel header: rainbow "Kaia" + " X/Y" page indicator ───────
         String pageInfo = " " + (menu.getCurrentPage() + 1) + "/" + menu.getMaxPage();
@@ -132,16 +147,28 @@ public class KaiaBackpackScreen extends AbstractContainerScreen<KaiaContainerMen
         }
     }
 
+    private int lastHoveredSlotId = -1;
+
     @Override
     protected void renderTooltip(GuiGraphics gfx, int x, int y) {
         if (this.hoveredSlot != null && this.hoveredSlot.hasItem() && this.menu.getCarried().isEmpty()) {
             ItemStack stack = this.hoveredSlot.getItem();
+            // Log only when the hovered slot changes, not every frame
+            int slotId = this.hoveredSlot.index;
+            if (slotId != lastHoveredSlotId) {
+                lastHoveredSlotId = slotId;
+                OmniLog.dev(() -> "tooltip: slot=" + slotId
+                        + " item=" + stack.getItem().getDescriptionId()
+                        + " count=" + stack.getCount());
+            }
             List<Component> tip = this.getTooltipFromContainerItem(stack);
             if (stack.getCount() > 1000)
                 tip.add(Component.translatable("container.kaia.stackCount")
                         .append(Component.literal(" " + stack.getCount()))
                         .withStyle(ChatFormatting.GREEN));
             gfx.renderTooltip(this.font, tip, stack.getTooltipImage(), stack, x, y);
+        } else {
+            lastHoveredSlotId = -1;
         }
     }
 

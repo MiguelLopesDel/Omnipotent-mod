@@ -134,8 +134,13 @@ public final class KaiaUtil {
             if (directAttack) return !kaia.getBoolean(NbtBooleanValues.playerDontKillInDirectAttack);
             return false;
         }
-        // Friendly entity — respect killFriendEntities flag
-        if (entityIsFriendEntity(target)) return kaia.getBoolean(NbtBooleanValues.killFriendEntities);
+        // Friendly entity — respect killFriendEntities flag.
+        // Port of 1.12.2 entityFriendCanKilledByKaia(): if killFriendEntities=false but
+        // the player directly left-clicked the entity, still allow the kill.
+        if (entityIsFriendEntity(target)) {
+            if (!kaia.getBoolean(NbtBooleanValues.killFriendEntities)) return directAttack;
+            return true;
+        }
         // Entity in explicit black-list
         var entityKey = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
         if (entityKey != null && kaia.listContainsElement(KaiaConstantsNbt.entitiesCantKill, entityKey.toString()))
@@ -210,6 +215,13 @@ public final class KaiaUtil {
                 target.changeDimension(sealedLevel);
                 return true;
             }
+        }
+
+        // Port of 1.12.2 MultiPartEntityPart handling: target the PARENT living entity,
+        // not the part itself (e.g. Ender Dragon wing/tail → kills the Dragon).
+        if (target instanceof net.minecraftforge.entity.PartEntity<?> part
+                && part.getParent() instanceof LivingEntity parentLiving) {
+            return killChoice(parentLiving, owner, kaia, directAttack);
         }
 
         if (target instanceof LivingEntity living) {

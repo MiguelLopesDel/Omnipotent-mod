@@ -23,63 +23,59 @@ public final class OmniLog {
 
     private static final Logger LOG = LogUtils.getLogger();
 
-    // Per-key timestamps for devT() throttling.  Keys are always literal
-    // strings from call sites so the map stays bounded.
+    /**
+     * Captured once at class-load time (before Forge can reconfigure Log4j2).
+     * True when the logger is at DEBUG — set by dev/log4j2.xml via
+     * -Dlog4j2.configurationFile. False in production Forge (default level INFO).
+     *
+     * Stored as a plain boolean so it survives any later Log4j2 reconfiguration.
+     */
+    public static final boolean DEV;
+
+    // Per-key timestamps for devT() throttling.
     private static final ConcurrentHashMap<String, Long> THROTTLE = new ConcurrentHashMap<>();
 
     static {
-        // Diagnóstico de inicialização — sempre visível via stdout independente do log4j2.
-        // Remove quando os logs debug estiverem a funcionar.
-        System.out.println("[OmniLog] loaded | logger=" + LOG.getName()
-                + " | isDebugEnabled=" + LOG.isDebugEnabled()
-                + " | class=" + LOG.getClass().getSimpleName());
+        DEV = LOG.isDebugEnabled();
+        System.out.println("[OmniLog] loaded | DEV=" + DEV);
     }
 
     private OmniLog() {}
 
     // -----------------------------------------------------------------------
-    // Dev-only (gated on LOG.isDebugEnabled() — false by default in prod Forge)
+    // Dev-only — logs at INFO with [dev] prefix so Forge's appender never
+    // filters them, guarded by DEV so they never run in production.
     // -----------------------------------------------------------------------
 
-    /** Log a debug message. Lambda is never evaluated when debug is disabled. */
     public static void dev(Supplier<String> msg) {
-        if (LOG.isDebugEnabled()) LOG.debug(msg.get());
+        if (DEV) LOG.info("[dev] {}", msg.get());
     }
 
-    /** Log a debug message — use only with static strings (no concatenation). */
     public static void dev(String msg) {
-        if (LOG.isDebugEnabled()) LOG.debug(msg);
+        if (DEV) LOG.info("[dev] {}", msg);
     }
 
     /**
-     * Rate-limited dev log: fires at most once per {@code intervalMs} ms per {@code key}.
-     * Safe to call every tick — the lambda is never evaluated when throttled or debug off.
-     *
-     * Example:
-     *   OmniLog.devT("mixin.health.set", 5_000, () -> "setHealth " + v + " on " + entity);
+     * Rate-limited: fires at most once per {@code intervalMs} ms per {@code key}.
      */
     public static void devT(String key, long intervalMs, Supplier<String> msg) {
-        if (!LOG.isDebugEnabled()) return;
+        if (!DEV) return;
         long now = System.currentTimeMillis();
         Long last = THROTTLE.get(key);
         if (last == null || now - last >= intervalMs) {
             THROTTLE.put(key, now);
-            LOG.debug("[{}] {}", key, msg.get());
+            LOG.info("[dev:{}] {}", key, msg.get());
         }
     }
 
     /**
-     * Rate-limited dev log that fires once per {@code everyN} calls per {@code key}.
-     * Useful for per-tick code where time-based throttling isn't natural.
-     *
-     * Example:
-     *   OmniLog.devN("inv.scan", 20, () -> "scanning inventory for Kaia");
+     * Rate-limited: fires once per {@code everyN} calls per {@code key}.
      */
     public static void devN(String key, int everyN, Supplier<String> msg) {
-        if (!LOG.isDebugEnabled()) return;
+        if (!DEV) return;
         long count = THROTTLE.merge(key, 1L, Long::sum);
         if (count % everyN == 1) {
-            LOG.debug("[{}] {}", key, msg.get());
+            LOG.info("[dev:{}] {}", key, msg.get());
         }
     }
 

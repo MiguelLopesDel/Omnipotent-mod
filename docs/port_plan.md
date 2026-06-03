@@ -207,7 +207,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinSPacketSetSlot.java` | ✅ portado | `MixinClientboundContainerSetSlotPacket.java` | @Redirect em writeItem/readItem do packet específico (não no FriendlyByteBuf global — quebraria outros mods); LargeItemStackIO: boolean flag para count > 127 → int ao invés de byte |
 | `mixin/MixinSPacketWindowItems.java` | ✅ portado | `MixinClientboundContainerSetContentPacket.java` | @Redirect em writeCollection/readCollection (items list) e writeItem/readItem (carriedItem); mesma lógica de LargeItemStackIO |
 | `mixin/MixinSlot.java` | ✅ portado | `MixinSlot.java` | putStack→set; quando Kaia é colocada em slot externo (não inventário do player nem backpack), registra no IKaiaBrand para recuperação; check de server-side portado corretamente |
-| `mixin/MixinWorld.java` | 🔄 parcial | `SpawnControlEvent.java` + `SealedDimensionEvents.java` | Verificar todos os injects do MixinWorld |
+| `mixin/MixinWorld.java` | 🔄 parcial | — | **removeEntityDangerously**: TODO — bloqueia remoção forçada de Kaia holders por código externo; avaliar se Level.removeEntityDangerously() existe em 1.20.1. **updateEntityWithOptionalForce**: TODO — forçava addedToChunk=true para Kaia holders; avaliar equivalente em 1.20.1. **removeTileEntity @Overwrite**: implementar via @Inject em Level.removeBlockEntity() (funil único de todas as destruições de BE: destroyBlock, setBlock, removeBlock — chunk unload usa caminho diferente); dono online: KaiaBrand + relâmpago + mensagem; dono offline: substituir escrita direta em .dat por PlayerList.load/save (mais seguro) ou arquivo separado no world save. **removeEntity**: já coberto por MixinEntity.preventKill() + MixinPlayer.preventServerDeath |
 
 ---
 

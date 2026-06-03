@@ -67,7 +67,11 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
         LivingEntity self = (LivingEntity)(Object)this;
         if (self.level().isClientSide) return;
         if (!(self instanceof Player player)) return;
-        if (KaiaUtil.hasInInventoryKaia(player)) return; // Kaia holders keep their normal max health
+        if (KaiaUtil.hasInInventoryKaia(player)) {
+            cir.setReturnValue(20f);
+            cir.cancel();
+            return;
+        }
         if (com.omnipotent.ServerConfig.isPlayerBanned(player.getStringUUID())) {
             cir.setReturnValue(0f);
             cir.cancel();

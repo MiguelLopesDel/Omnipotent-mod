@@ -302,7 +302,7 @@ public final class KaiaUtil {
             if (com.omnipotent.integration.DragonicIntegration.isLoaded()) {
                 ItemStack soul = com.omnipotent.integration.DragonicIntegration.tryGetSoulDrop(living, owner, kaia);
                 if (soul != null) {
-                    if (kaia.getBoolean(NbtBooleanValues.autoBackPack)) {
+                    if (kaia.getBoolean(NbtBooleanValues.autoBackPackEntities)) {
                         kaia.addItemsToBackpack(java.util.List.of(soul), owner.containerMenu);
                     } else {
                         owner.drop(soul, false);

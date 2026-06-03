@@ -188,11 +188,11 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinEntityPlayerSP.java` | ✅ portado | `MixinPlayer.java` | Era idêntico ao dropItem(boolean) do MixinEntityPlayer mas para o EntityPlayerSP (client-side). Em 1.20.1 LocalPlayer e ServerPlayer ambos estendem Player — MixinPlayer cobre os dois lados, mixin separado desnecessário |
 | `mixin/MixinEntityRenderer.java` | ✅ portado | `MixinGameRenderer.java` | 1.12.2: limitava cameraYaw/cameraPitch a 5.0F/frame em applyBobbing (proteção de câmera); 1.20.1: cancela bobView + bobHurt inteiros para Kaia holders (simplificação válida — efeito "câmera divina"); resetRainbowGlint é adição 1.20.1; proteção de rotação brusca de câmera está como TODO prevCameraYaw nos outros mixins |
 | `mixin/MixinEventBus.java` | 🗑️ descartado | — | Decidido: não implementar |
-| `mixin/MixinForgeHooks.java` | ❌ faltando | — | Verificar o que fazia |
-| `mixin/MixinGameSettings.java` | ❌ faltando | — | Configurações do jogo; verificar o que fazia |
+| `mixin/MixinForgeHooks.java` | ✅ portado | `MixinForgeHooks.java` | Suprime LivingDeathEvent e LivingAttackEvent para AbsoluteOfCreatorDamage ✅; 1.12.2 tinha dois comportamentos extras (bypass LivingAttackEvent para todos os players + deathTime tracking) — provavelmente erros que passaram desapercebidos, não portados intencionalmente |
+| `mixin/MixinGameSettings.java` | 🗑️ nunca implementado | — | Inteiramente comentado na 1.12.2 — tentava impedir Kaia holders de reatribuir keyBindDrop, nunca foi ativo |
 | `mixin/MixinGuiContainerCreative.java` | ✅ portado | `MixinCreativeModeInventoryScreen.java` | Rainbow tab title |
-| `mixin/MixinGuiControls.java` | ❌ faltando | — | Controles de GUI; verificar o que fazia |
-| `mixin/MixinGuiIngameForge.java` | ✅ portado | `MixinGuiOverlay.java` | HUD overlay |
+| `mixin/MixinGuiControls.java` | 🗑️ nunca implementado | — | Inteiramente comentado na 1.12.2 — tentava bloquear Kaia holders de mudar atalhos na tela de controles, nunca foi ativo |
+| `mixin/MixinGuiIngameForge.java` | ✅ portado | `MixinGuiOverlay.java` | HUD overlay com flags NbtBooleanValues da Kaia; 1.12.2 usava GuiUtils.drawHoveringText (tooltip popup), 1.20.1 usa GuiGraphics direto |
 | `mixin/MixinGuiTextField.java` | ❌ faltando | — | TextField mixin; avaliar se necessário |
 | `mixin/MixinGuiUtils.java` | ❌ faltando | — | GUI utilities; avaliar se necessário |
 | `mixin/MixinIEntityLightningBolt.java` | ❌ faltando | — | Lightning bolt accessor/inject |

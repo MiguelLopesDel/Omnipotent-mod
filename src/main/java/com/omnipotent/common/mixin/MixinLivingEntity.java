@@ -10,12 +10,14 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -25,6 +27,10 @@ import javax.annotation.Nullable;
 public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLivingBaseAcessor {
 
     @Shadow @Final private static EntityDataAccessor<Float> DATA_HEALTH_ID;
+
+    // True while an absolute kill is in progress — used by dropAllDeathLoot redirects
+    // to bypass shouldDropLoot() and doMobLoot gamerule checks (port of 1.12.2 captureDropsAbsolute).
+    @Unique private boolean omnipotentForceDrops = false;
 
     @Unique
     private boolean captureDropsAbsolute;
@@ -126,13 +132,14 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
         Entity entity = (Entity)(Object)this;
         int saved = entity.invulnerableTime;
         entity.invulnerableTime = 0;
+        omnipotentForceDrops = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.is(source);
         boolean result = self.hurt(source, amount);
-        // If still alive after maximum damage, bypass setHealth() injects and force-kill
         if (!result && !self.isDeadOrDying()) {
             self.getEntityData().set(DATA_HEALTH_ID, 0f);
             self.kill();
             result = true;
         }
+        omnipotentForceDrops = false;
         if (!result) entity.invulnerableTime = saved;
         return result;
     }
@@ -141,10 +148,29 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
     public void onAbsoluteDeath(DamageSource cause) {
         LivingEntity self = (LivingEntity)(Object)this;
         ((Entity)(Object)this).invulnerableTime = 0;
-        // Write directly to DataParameter — bypasses setHealth() injects
         self.getEntityData().set(DATA_HEALTH_ID, 0f);
+        omnipotentForceDrops = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.is(cause);
         self.kill();
         self.die(cause);
+        omnipotentForceDrops = false;
+    }
+
+    // --- Port of 1.12.2 captureDropsAbsolute: force drops on absolute kills ---
+    // Bypasses shouldDropLoot() — ensures drops even if entity wasn't "recently hit"
+    @Shadow protected abstract boolean shouldDropLoot();
+
+    @Redirect(method = "dropAllDeathLoot",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;shouldDropLoot()Z"))
+    private boolean omnipotentShouldDropLoot(LivingEntity self) {
+        return omnipotentForceDrops || this.shouldDropLoot();
+    }
+
+    // Bypasses doMobLoot gamerule — ensures drops regardless of server config
+    @Redirect(method = "dropAllDeathLoot",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/GameRules;getBoolean(Lnet/minecraft/world/level/GameRules$Key;)Z"))
+    private boolean omnipotentDoMobLoot(GameRules rules, GameRules.Key<GameRules.BooleanValue> key) {
+        return omnipotentForceDrops || rules.getBoolean(key);
     }
 
     @Override

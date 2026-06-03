@@ -107,6 +107,10 @@ legacyForge {
             // Recommended logging level for the console
             logLevel = org.slf4j.event.Level.DEBUG
 
+            // Enables OmniLog.DEV — activates all dev/debug logging.
+            // Not set in production (no -Domnipotent.dev flag in real Forge installs).
+            systemProperty 'omnipotent.dev', 'true'
+
             // ================================================================
             // HOTSWAP / DCEVM — development hot-reload
             // Requires: DCEVM JDK (https://github.com/dcevm/dcevm/releases)

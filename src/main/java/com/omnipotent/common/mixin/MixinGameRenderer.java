@@ -12,12 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Prevents view-bobbing for Kaia holders.
- * The original MixinEntityRenderer.applyBobbing prevented excessive camera yaw/pitch
- * changes. Here we simply cancel bobView entirely for Kaia holders so the camera stays
- * perfectly steady — matching the 1.12.2 "godlike" feel.
- */
 @Mixin(GameRenderer.class)
 public abstract class MixinGameRenderer {
 
@@ -28,19 +22,21 @@ public abstract class MixinGameRenderer {
         KaiaGlintColor.active = false;
     }
 
-    @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
-    private void cancelBobForKaia(PoseStack poseStack, float partialTicks, CallbackInfo ci) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null && KaiaUtil.hasInInventoryKaia(mc.player)) {
-            ci.cancel();
-        }
-    }
-
-    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
-    private void cancelHurtBobForKaia(PoseStack poseStack, float partialTicks, CallbackInfo ci) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null && KaiaUtil.hasInInventoryKaia(mc.player)) {
-            ci.cancel();
-        }
-    }
+    // TODO: porta de 1.12.2 MixinEntityRenderer.applyBobbing — limitava cameraYaw e
+    // cameraPitch a 5.0F por frame para Kaia holders (proteção contra mods que giram
+    // câmera + efeito "câmera divina"). Em 1.20.1 bobView/bobHurt são os equivalentes
+    // mais próximos, mas o campo prevCameraYaw/prevCameraPitch não existe mais na mesma
+    // forma. Reativar quando houver caminho claro para o equivalente 1.20.1.
+    //
+    // @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+    // private void cancelBobForKaia(PoseStack poseStack, float partialTicks, CallbackInfo ci) {
+    //     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+    //     if (mc.player != null && KaiaUtil.hasInInventoryKaia(mc.player)) ci.cancel();
+    // }
+    //
+    // @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    // private void cancelHurtBobForKaia(PoseStack poseStack, float partialTicks, CallbackInfo ci) {
+    //     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+    //     if (mc.player != null && KaiaUtil.hasInInventoryKaia(mc.player)) ci.cancel();
+    // }
 }

@@ -123,5 +123,7 @@
   "key.omnipotent.get_kaia_between_saves": "Recover Kaia from Save",
   "container.omnipotent.kaia": "Kaia Backpack",
   "omnipotent.message.beyond_commands": "THE PLAYER %s IS BEYOND THE COMMANDS",
-  "omnipotent.message.kaia_cannot_be_killed": "KAIA CANNOT BE KILLED"
+  "omnipotent.message.kaia_cannot_be_killed": "KAIA CANNOT BE KILLED",
+  "omnipotent.message.kaia_in_container_destroyed": "A container holding your Kaia was destroyed — press G to recover it",
+  "omnipotent.message.kaia_recovered": "%s Kaia(s) recovered from destroyed containers"
 }

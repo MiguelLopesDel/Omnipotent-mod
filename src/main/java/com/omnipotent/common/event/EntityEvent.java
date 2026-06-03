@@ -280,6 +280,12 @@ public class EntityEvent {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        com.omnipotent.util.KaiaContainerRecovery.checkAndRestoreOnLogin(player);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer respawned)) return;
 

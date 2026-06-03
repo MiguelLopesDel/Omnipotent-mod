@@ -230,10 +230,14 @@ public final class KaiaUtil {
                 }
             }
 
-            // maximumObliteration: zero out max health so entity can't be revived
+            // maximumObliteration: instantly remove the entity with no death animation,
+            // no drops, and no death events — mirrors 1.12.2 setDead() + attribute wipe.
+            // Zero MAX_HEALTH first to prevent revival mechanics from restoring health.
             if (kaia.getBoolean(NbtBooleanValues.maximumObliteration)) {
                 living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
                         .setBaseValue(0);
+                living.discard();
+                return true;
             }
 
             // ignoreKeepInventory + playersCantRespawn (player-specific)

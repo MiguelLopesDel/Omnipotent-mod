@@ -123,14 +123,13 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
     @Override
     public boolean absoluteAttackEntityFrom(DamageSource source, float amount) {
         LivingEntity self = (LivingEntity)(Object)this;
-        // invulnerableTime is a public field on Entity — zero it to bypass iframes
         Entity entity = (Entity)(Object)this;
         int saved = entity.invulnerableTime;
         entity.invulnerableTime = 0;
         boolean result = self.hurt(source, amount);
-        // If still alive after maximum damage, force health to zero and kill
+        // If still alive after maximum damage, bypass setHealth() injects and force-kill
         if (!result && !self.isDeadOrDying()) {
-            self.setHealth(0);
+            self.getEntityData().set(DATA_HEALTH_ID, 0f);
             self.kill();
             result = true;
         }
@@ -142,7 +141,8 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
     public void onAbsoluteDeath(DamageSource cause) {
         LivingEntity self = (LivingEntity)(Object)this;
         ((Entity)(Object)this).invulnerableTime = 0;
-        self.setHealth(0);
+        // Write directly to DataParameter — bypasses setHealth() injects
+        self.getEntityData().set(DATA_HEALTH_ID, 0f);
         self.kill();
         self.die(cause);
     }

@@ -56,6 +56,9 @@ public final class KaiaContainerRecovery {
                     owner -> handleOnline((ServerPlayer) owner, stack, level),
                     () -> kaia.getOwnerUUID().ifPresent(uuid -> handleOffline(server, uuid, stack))
             );
+            // Clear the slot so vanilla block-drop doesn't create a duplicate ItemEntity
+            // (which would re-trigger onEntityJoinLevel and double-brand/double-lightning)
+            container.setItem(i, ItemStack.EMPTY);
         }
     }
 
@@ -75,7 +78,7 @@ public final class KaiaContainerRecovery {
 
     // ---- offline owner ----
 
-    private static void handleOffline(MinecraftServer server, UUID ownerUUID, ItemStack kaia) {
+    public static void handleOffline(MinecraftServer server, UUID ownerUUID, ItemStack kaia) {
         try {
             Path recoveryDir = server.getWorldPath(LevelResource.ROOT).resolve(RECOVERY_DIR);
             Files.createDirectories(recoveryDir);

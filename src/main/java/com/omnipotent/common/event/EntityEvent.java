@@ -263,8 +263,20 @@ public class EntityEvent {
                 }
             }
         } else {
-            ie.setInvulnerable(true);
-            ie.setDefaultPickUpDelay();
+            // Owner offline — cancel item, save to kaia_recovery/ for next login,
+            // spawn lightning for visual feedback. Matches 1.12.2 offline setDead() behavior.
+            event.setCanceled(true);
+            wrapper.getOwnerUUID().ifPresent(uuid -> {
+                if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    com.omnipotent.util.KaiaContainerRecovery.handleOffline(
+                            serverLevel.getServer(), uuid, ie.getItem().copy());
+                    var bolt = com.omnipotent.Omnipotent.CUSTOM_LIGHTNING.get().create(serverLevel);
+                    if (bolt != null) {
+                        bolt.moveTo(ie.getX(), ie.getY(), ie.getZ());
+                        serverLevel.addFreshEntity(bolt);
+                    }
+                }
+            });
         }
     }
 

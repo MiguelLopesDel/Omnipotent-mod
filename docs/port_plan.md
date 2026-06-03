@@ -292,7 +292,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `util/ModLogger.java` | 🗑️ descartado | — | `LogUtils.getLogger()` substitui |
 | `util/NbtListUtil.java` | 🗑️ descartado | — | Existia porque NBTTagList da 1.12.2 não tinha getString(i) e toString() retornava strings com aspas — toda a camada de strip de aspas é obsoleta; divisionUUIDAndName → KaiaConstantsNbt.PLAYER_SEPARATOR; getValueOfElementsOfNbtList → SpawnControl usa ListTag.getString(i) direto; ops de lista → absorvidas em KaiaWrapper |
 | `util/OptionalMod.java` | 🗑️ descartado | — | Backport de Optional para Java 8; Java 17 já tem Optional nativo |
-| `util/Teleporte.java` | ❌ faltando | — | Utilitário de teleporte; verificar o que fazia |
+| `util/Teleporte.java` | 🗑️ descartado | — | Implementava ITeleporter.placeEntity() para posicionar entidade ao cruzar dimensão; em 1.20.1 Entity.changeDimension(ServerLevel) preserva coords e ServerPlayer.teleportTo() aceita coords explícitas — wrapper desnecessário |
 | `util/TickScheduler.java` | ✅ portado | `util/TickScheduler.java` | — |
 | `util/UtilityHelper.java` | ✅ portado | `util/UtilityHelper.java` | — |
 | `util/concurrent/BreakBlocksTask.java` | 🔀 fundido | `util/TickScheduler.java` | Lógica de break em batch absorvida no TickScheduler |

@@ -3,6 +3,7 @@ package com.omnipotent.common.container;
 import com.mojang.logging.LogUtils;
 import com.omnipotent.common.backpack.InventoryKaia;
 import com.omnipotent.common.item.Kaia;
+import com.omnipotent.util.OmniLog;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -120,6 +121,9 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         // Furnace — 2 slots: input (181,125) + output (199,125); no fuel, smelt is instant
         this.addSlot(new Slot(furnaceInput,  0, 181, 125));    // FURNACE_INPUT
         this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125)); // FURNACE_OUTPUT
+
+        // Register menu as listener so slotsChanged(furnaceInput) fires → trySmelt()
+        furnaceInput.addListener(this);
     }
 
     private static ItemStack findKaia(Inventory playerInv) {
@@ -214,10 +218,14 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     private void trySmelt() {
         if (this.player.level().isClientSide) return;
         ItemStack input = furnaceInput.getItem(0);
+        OmniLog.dev(() -> "trySmelt: input=" + input.getItem().getDescriptionId() + " x" + input.getCount());
         if (input.isEmpty()) return;
         var recipe = this.player.level().getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, furnaceInput, this.player.level());
-        if (recipe.isEmpty()) return;
+        if (recipe.isEmpty()) {
+            OmniLog.dev(() -> "trySmelt: no smelting recipe for " + input.getItem().getDescriptionId());
+            return;
+        }
         ItemStack result = recipe.get().getResultItem(this.player.level().registryAccess());
         ItemStack current = furnaceOutput.getItem(0);
         if (!current.isEmpty()) {
@@ -230,6 +238,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             furnaceOutput.setItem(0, result.copy());
         else
             current.grow(result.getCount());
+        OmniLog.dev(() -> "trySmelt: smelted → " + result.getItem().getDescriptionId());
     }
 
     @Override

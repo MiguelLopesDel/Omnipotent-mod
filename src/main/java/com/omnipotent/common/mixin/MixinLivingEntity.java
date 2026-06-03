@@ -3,22 +3,27 @@ package com.omnipotent.common.mixin;
 import com.omnipotent.acessor.IEntityLivingBase;
 import com.omnipotent.acessor.IEntityLivingBaseAcessor;
 import com.omnipotent.util.KaiaUtil;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
 
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLivingBaseAcessor {
+
+    @Shadow @Final private static EntityDataAccessor<Float> DATA_HEALTH_ID;
 
     @Unique
     private boolean captureDropsAbsolute;
@@ -76,6 +81,22 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
             cir.setReturnValue(0f);
             cir.cancel();
         }
+    }
+
+    /**
+     * Port of 1.12.2 MixinEntityLivingBase.setHealth() @Overwrite:
+     * Forces the internal DataParameter to 20 for Kaia holders so the client-side
+     * health bar always shows full hearts. Without this, damage calls setHealth(<20)
+     * which syncs to the client and visually empties the bar even though the player
+     * is invincible (getHealth() only overrides on the server side).
+     */
+    @Inject(method = "setHealth", at = @At("HEAD"), cancellable = true)
+    private void lockSetHealthForKaia(float health, CallbackInfo ci) {
+        LivingEntity self = (LivingEntity)(Object)this;
+        if (!(self instanceof Player player)) return;
+        if (!KaiaUtil.hasInInventoryKaia(player)) return;
+        self.getEntityData().set(DATA_HEALTH_ID, 20f);
+        ci.cancel();
     }
 
     // Block effects that Kaia's owner has blacklisted

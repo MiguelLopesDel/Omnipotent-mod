@@ -122,5 +122,6 @@
   "key.omnipotent.return_kaia": "Return Kaia",
   "key.omnipotent.get_kaia_between_saves": "Recover Kaia from Save",
   "container.omnipotent.kaia": "Kaia Backpack",
-  "omnipotent.message.beyond_commands": "THE PLAYER %s IS BEYOND THE COMMANDS"
+  "omnipotent.message.beyond_commands": "THE PLAYER %s IS BEYOND THE COMMANDS",
+  "omnipotent.message.kaia_cannot_be_killed": "KAIA CANNOT BE KILLED"
 }

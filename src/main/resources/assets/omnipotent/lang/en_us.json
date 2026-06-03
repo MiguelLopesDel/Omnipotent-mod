@@ -125,5 +125,8 @@
   "omnipotent.message.beyond_commands": "THE PLAYER %s IS BEYOND THE COMMANDS",
   "omnipotent.message.kaia_cannot_be_killed": "KAIA CANNOT BE KILLED",
   "omnipotent.message.kaia_in_container_destroyed": "A container holding your Kaia was destroyed — press G to recover it",
-  "omnipotent.message.kaia_recovered": "%s Kaia(s) recovered from destroyed containers"
+  "omnipotent.message.kaia_recovered": "%s Kaia(s) recovered from destroyed containers",
+  "omnipotent.message.kaia_not_found": "No Kaia found to return",
+  "omnipotent.message.kaia_returned": "Kaia returned! (%s Kaias back in inventory)",
+  "omnipotent.message.inventory_full_dropped": "Your inventory was full — items were dropped at your feet"
 }

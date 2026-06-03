@@ -9,10 +9,9 @@ import java.util.function.Supplier;
 /**
  * Centralised dev-logging helper for the Omnipotent mod.
  *
- * In production (no -Dompotent.dev=true) every dev*() call costs one boolean
- * read and returns — no string building, no method call overhead.
- * In dev, messages go to the mod logger at DEBUG level (already enabled by
- * logLevel = DEBUG in build.gradle configureEach).
+ * Guard: LOG.isDebugEnabled() — true in dev (logLevel=DEBUG in build.gradle),
+ * false in production Forge installs (default level INFO).
+ * Lambdas are never evaluated when debug is disabled → zero overhead in prod.
  *
  * Usage:
  *   OmniLog.dev(() -> "Player health: " + player.getHealth());
@@ -21,12 +20,6 @@ import java.util.function.Supplier;
  *   OmniLog.error("Failed to write recovery file", e);
  */
 public final class OmniLog {
-
-    /**
-     * True only when -Domnipotent.dev=true is present (set by build.gradle
-     * configureEach for all dev run configs).  Never true in production.
-     */
-    public static final boolean DEV = Boolean.getBoolean("omnipotent.dev");
 
     private static final Logger LOG = LogUtils.getLogger();
 
@@ -37,28 +30,28 @@ public final class OmniLog {
     private OmniLog() {}
 
     // -----------------------------------------------------------------------
-    // Dev-only (filtered out in production with zero overhead)
+    // Dev-only (gated on LOG.isDebugEnabled() — false by default in prod Forge)
     // -----------------------------------------------------------------------
 
-    /** Log a debug message in dev. Message lambda is never evaluated in prod. */
+    /** Log a debug message. Lambda is never evaluated when debug is disabled. */
     public static void dev(Supplier<String> msg) {
-        if (DEV) LOG.debug(msg.get());
+        if (LOG.isDebugEnabled()) LOG.debug(msg.get());
     }
 
-    /** Log a debug message in dev — use only with static strings (no concatenation). */
+    /** Log a debug message — use only with static strings (no concatenation). */
     public static void dev(String msg) {
-        if (DEV) LOG.debug(msg);
+        if (LOG.isDebugEnabled()) LOG.debug(msg);
     }
 
     /**
      * Rate-limited dev log: fires at most once per {@code intervalMs} ms per {@code key}.
-     * Safe to call every tick — the lambda is never evaluated when throttled or in prod.
+     * Safe to call every tick — the lambda is never evaluated when throttled or debug off.
      *
      * Example:
      *   OmniLog.devT("mixin.health.set", 5_000, () -> "setHealth " + v + " on " + entity);
      */
     public static void devT(String key, long intervalMs, Supplier<String> msg) {
-        if (!DEV) return;
+        if (!LOG.isDebugEnabled()) return;
         long now = System.currentTimeMillis();
         Long last = THROTTLE.get(key);
         if (last == null || now - last >= intervalMs) {
@@ -75,7 +68,7 @@ public final class OmniLog {
      *   OmniLog.devN("inv.scan", 20, () -> "scanning inventory for Kaia");
      */
     public static void devN(String key, int everyN, Supplier<String> msg) {
-        if (!DEV) return;
+        if (!LOG.isDebugEnabled()) return;
         long count = THROTTLE.merge(key, 1L, Long::sum);
         if (count % everyN == 1) {
             LOG.debug("[{}] {}", key, msg.get());

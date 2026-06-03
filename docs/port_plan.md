@@ -204,8 +204,8 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinMouseHelper.java` | ✅ portado | `MixinMouseHandler.java` | grabMouse() bloqueado para Kaia holders quando caller não é Minecraft.setScreen() (equivalente de setIngameFocus na 1.12.2); inclui bloqueio do path interno do MouseHandler ao clicar, fiel à 1.12.2 |
 | `mixin/MixinRenderItem.java` | ✅ portado | `MixinItemRenderer.java` + `MixinGuiGraphics.java` | Rainbow glint em MixinItemRenderer; abreviação de count (K/M/G) em MixinGuiGraphics (método moveu de RenderItem para GuiGraphics em 1.20.1) |
 | `mixin/MixinRenderItemHammerLib.java` | ❌ faltando | — | HammerCore TEM versão 1.20.1. Avaliar se o conflito com MixinRenderItem persiste antes de portar. Dependente da avaliação do IMixinPluginMod. |
-| `mixin/MixinSPacketSetSlot.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |
-| `mixin/MixinSPacketWindowItems.java` | ❌ faltando | — | Packet mixin; avaliar se necessário |
+| `mixin/MixinSPacketSetSlot.java` | ❌ faltando | — | Suporte a stacks > 127 no packet de slot sync — vanilla usa writeByte() para count (max 127); mixin adicionava flag booleano para escrever int quando count > 127; problema persiste em 1.20.1 (FriendlyByteBuf.writeItemStack ainda usa writeByte); equivalente: injetar em FriendlyByteBuf.writeItemStack/readItem ou ClientboundContainerSetSlotPacket |
+| `mixin/MixinSPacketWindowItems.java` | ❌ faltando | — | Packet mixin; avaliar se necessário — provavelmente mesma necessidade do MixinSPacketSetSlot (stacks > 127 no sync de inventário completo) |
 | `mixin/MixinSlot.java` | ✅ portado | `MixinSlot.java` | — |
 | `mixin/MixinWorld.java` | 🔄 parcial | `SpawnControlEvent.java` + `SealedDimensionEvents.java` | Verificar todos os injects do MixinWorld |
 

@@ -189,6 +189,7 @@ dependencies {
     modCompileOnly "curse.maven:brandons-core-231382:5422013"
     modLocalRuntime "curse.maven:draconic-evolution-223565:6793843"
     modLocalRuntime "curse.maven:brandons-core-231382:5422013"
+    modLocalRuntime "curse.maven:codechicken-lib-242818:5753868"
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

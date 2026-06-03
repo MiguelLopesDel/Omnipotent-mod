@@ -193,8 +193,8 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinGuiContainerCreative.java` | ✅ portado | `MixinCreativeModeInventoryScreen.java` | Rainbow tab title |
 | `mixin/MixinGuiControls.java` | 🗑️ nunca implementado | — | Inteiramente comentado na 1.12.2 — tentava bloquear Kaia holders de mudar atalhos na tela de controles, nunca foi ativo |
 | `mixin/MixinGuiIngameForge.java` | ✅ portado | `MixinGuiOverlay.java` | HUD overlay com flags NbtBooleanValues da Kaia; 1.12.2 usava GuiUtils.drawHoveringText (tooltip popup), 1.20.1 usa GuiGraphics direto |
-| `mixin/MixinGuiTextField.java` | ❌ faltando | — | TextField mixin; avaliar se necessário |
-| `mixin/MixinGuiUtils.java` | ❌ faltando | — | GUI utilities; avaliar se necessário |
+| `mixin/MixinGuiTextField.java` | 🗑️ descartado | — | Era @Accessor de enabledColor de GuiTextField via IGuiTextFieldAcessor; accessor desnecessário pois EditBox.setTextColor() é público em 1.20.1 |
+| `mixin/MixinGuiUtils.java` | ✅ portado | `client/event/KaiaTooltipEvent.java` | @Overwrite de drawHoveringText → subscriber de RenderTooltipEvent.Color; 3 opções de cor rainbow (optionOfColor 1-3) + cor especial ao segurar Kaia; 42 cores ciclando (7×yellow/cyan/blue/red/green/magenta) |
 | `mixin/MixinIEntityLightningBolt.java` | ❌ faltando | — | Lightning bolt accessor/inject |
 | `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clear, dropAll, add, setItem, removeItem |
 | `mixin/MixinKeyBinding.java` | ❌ faltando | — | Verificar o que fazia; pode ser 🗑️ |

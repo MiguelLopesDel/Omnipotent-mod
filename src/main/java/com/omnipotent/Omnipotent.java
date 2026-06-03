@@ -113,6 +113,7 @@ public class Omnipotent {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
             MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.ClientEvent());
             MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.EventPlayerNameFormat());
+            MinecraftForge.EVENT_BUS.register(new com.omnipotent.client.event.KaiaTooltipEvent());
         });
 
         LOGGER.info("Omnipotent mod loaded.");

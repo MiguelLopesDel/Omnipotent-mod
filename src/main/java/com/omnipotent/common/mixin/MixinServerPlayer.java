@@ -5,6 +5,8 @@ import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,5 +50,15 @@ public abstract class MixinServerPlayer {
         }
         player.setHealth(player.getMaxHealth());
         ci.cancel();
+    }
+
+    // Port of 1.12.2 MixinEntityPlayerMp.addStat() — safety net: prevent death count
+    // from incrementing for Kaia holders. Normally covered by preventServerDeath cancelling
+    // die() before awardStat(Stats.DEATHS) runs, but guards against other call paths.
+    // Stats.DEATHS is a ResourceLocation in 1.20.1 — awardStat(ResourceLocation) is the path
+    @Inject(method = "awardStat(Lnet/minecraft/resources/ResourceLocation;)V", at = @At("HEAD"), cancellable = true)
+    private void blockDeathStat(ResourceLocation statKey, CallbackInfo ci) {
+        if (Stats.DEATHS.equals(statKey) && KaiaUtil.hasInInventoryKaia((ServerPlayer)(Object)this))
+            ci.cancel();
     }
 }

@@ -294,7 +294,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `util/OptionalMod.java` | 🗑️ descartado | — | Backport de Optional para Java 8; Java 17 já tem Optional nativo |
 | `util/Teleporte.java` | 🗑️ descartado | — | Implementava ITeleporter.placeEntity() para posicionar entidade ao cruzar dimensão; em 1.20.1 Entity.changeDimension(ServerLevel) preserva coords e ServerPlayer.teleportTo() aceita coords explícitas — wrapper desnecessário |
 | `util/TickScheduler.java` | ✅ portado | `util/TickScheduler.java` | — |
-| `util/UtilityHelper.java` | ✅ portado | `util/UtilityHelper.java` | — |
+| `util/UtilityHelper.java` | ✅ portado | `util/UtilityHelper.java` | Manteve: isPlayer, injectMixinIsCallerMinecraftOrForgeClass, coloringRainbow/Spacial (agora retornam Component); descartados: sendMessageToPlayer → player.sendSystemMessage(), getEquivalentValue/Height/Width → inline nos callers portados, compactListItemStacks → KaiaUtil.compactDrops(), setBlockStateFast (hack reflecção 1.12.2), rayTraceClient (mc.hitResult direto), getKaiaCap (capability direto), generateAndSendChallenge, getPlayerDataFileOfPlayer → KaiaContainerRecovery, demais dead code |
 | `util/concurrent/BreakBlocksTask.java` | 🔀 fundido | `util/TickScheduler.java` | Lógica de break em batch absorvida no TickScheduler |
 | `util/player/PlayerData.java` | ❌ faltando | — | Dados de player; verificar o que fazia |
 

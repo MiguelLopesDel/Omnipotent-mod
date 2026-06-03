@@ -196,7 +196,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinGuiTextField.java` | 🗑️ descartado | — | Era @Accessor de enabledColor de GuiTextField via IGuiTextFieldAcessor; accessor desnecessário pois EditBox.setTextColor() é público em 1.20.1 |
 | `mixin/MixinGuiUtils.java` | ✅ portado | `client/event/KaiaTooltipEvent.java` | @Overwrite de drawHoveringText → subscriber de RenderTooltipEvent.Color; 3 opções de cor rainbow (optionOfColor 1-3) + cor especial ao segurar Kaia; 42 cores ciclando (7×yellow/cyan/blue/red/green/magenta) |
 | `mixin/MixinIEntityLightningBolt.java` | 🗑️ descartado | — | Era @Accessor de lightningState/boltLivingTime/effectOnly de EntityLightningBolt; 1.20.1 usa CustomLightningBolt entity própria com RainbowLightningRenderer, tornando o accessor obsoleto |
-| `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clear/dropAll/add/setItem/removeItem portados; buildBeyondCommandsMsg corrigido para Component.translatable() (1.12.2 checava língua do servidor manualmente); clear() @Overwrite não portado mas coberto implicitamente por preventServerDeath que cancela die() antes de clearContent() |
+| `mixin/MixinInventoryPlayer.java` | ✅ portado | `MixinInventory.java` | clearContent/dropAll/add/setItem/removeItem/clearOrCountMatchingItems portados; buildBeyondCommandsMsg usa Component.translatable() (cada player vê na sua língua); clearContent() inject adicionado para bloquear mods que chamam direto |
 | `mixin/MixinKeyBinding.java` | ❌ faltando | — | Verificar o que fazia; pode ser 🗑️ |
 | `mixin/MixinKillCommand.java` | ✅ portado | `MixinKillCommand.java` | — |
 | `mixin/MixinListenerList.java` | 🗑️ descartado | — | Decidido: não implementar |

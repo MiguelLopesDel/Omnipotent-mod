@@ -34,6 +34,14 @@ public abstract class MixinInventory {
         }
     }
 
+    // Port of 1.12.2 MixinInventoryPlayer.clear() @Overwrite — blocks full inventory wipe.
+    // clearContent() can be called by any mod directly, bypassing clearOrCountMatchingItems.
+    @Inject(method = "clearContent", at = @At("HEAD"), cancellable = true)
+    private void blockClearContent(CallbackInfo ci) {
+        if (player != null && KaiaUtil.hasInInventoryKaia(player))
+            ci.cancel();
+    }
+
     // Block death inventory drops for Kaia holders
     @Inject(method = "dropAll", at = @At("HEAD"), cancellable = true)
     private void blockDropAll(CallbackInfo ci) {

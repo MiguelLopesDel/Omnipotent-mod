@@ -61,6 +61,7 @@ public final class KaiaUtil {
 
     public static Optional<KaiaWrapper> findKaiaInInventory(@Nullable Entity entity) {
         if (!(entity instanceof Player player)) return Optional.empty();
+        if (player.getInventory() == null) return Optional.empty(); // guard: called during LivingEntity.<init> before Player.<init>
         try {
             deleteDuplicateKaias(player);
             ItemStack offhand = player.getOffhandItem();

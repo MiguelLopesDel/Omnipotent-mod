@@ -39,11 +39,9 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     static final int PLAYER_HOTBAR_START = 118;
     static final int PLAYER_LAST       = 126;
 
-    // Furnace — 3 slots below craft area
-    static final int FURNACE_FUEL   = 127;
-    static final int FURNACE_INPUT  = 128;
-    static final int FURNACE_OUTPUT = 129;
-    static final int FURNACE_SLOTS  = 3;
+    // Furnace — 2 slots: input + output (no fuel, instant smelt — port of 1.12.2 SlotFurnaceKaia)
+    static final int FURNACE_INPUT  = 127;
+    static final int FURNACE_OUTPUT = 128;
 
     final ItemStack kaiaStack;
     public final InventoryKaia kaiaInventory;
@@ -51,8 +49,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     final ResultContainer craftResult;
     private Player player;
 
-    // Furnace — fuel slot exists in the GUI but is not consumed (instant smelt, port of 1.12.2)
-    private final SimpleContainer furnaceFuel   = new SimpleContainer(1);
     private final SimpleContainer furnaceInput  = new SimpleContainer(1);
     private final SimpleContainer furnaceOutput = new SimpleContainer(1);
 
@@ -121,10 +117,9 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++)
             this.addSlot(new Slot(playerInv, col, col * 18 + 8, 232));
 
-        // Furnace — 3 slots aligned to texture cells (x=181/199/217, y=125)
-        this.addSlot(new Slot(furnaceFuel,   0, 181, 125));    // FURNACE_FUEL
-        this.addSlot(new Slot(furnaceInput,  0, 199, 125));    // FURNACE_INPUT
-        this.addSlot(new KaiaSlot(furnaceOutput, 0, 217, 125)); // FURNACE_OUTPUT
+        // Furnace — 2 slots: input (181,125) + output (199,125); no fuel, smelt is instant
+        this.addSlot(new Slot(furnaceInput,  0, 181, 125));    // FURNACE_INPUT
+        this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125)); // FURNACE_OUTPUT
     }
 
     private static ItemStack findKaia(Inventory playerInv) {
@@ -246,13 +241,13 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
         ItemStack copy = stack.copy();
 
         if (index == CRAFT_RESULT || index == FURNACE_OUTPUT) {
-            if (!moveItemStackTo(stack, BACKPACK_START, FURNACE_FUEL, true))
+            if (!moveItemStackTo(stack, BACKPACK_START, FURNACE_INPUT, true))
                 return ItemStack.EMPTY;
             slot.onTake(player, stack);
         } else if (index <= BACKPACK_END) {
             if (!moveItemStackTo(stack, PLAYER_INV_START, this.slots.size(), false))
                 return ItemStack.EMPTY;
-        } else if (index < FURNACE_FUEL) {
+        } else if (index < FURNACE_INPUT) {
             // Player inventory → backpack
             if (!moveItemStackTo(stack, BACKPACK_START, BACKPACK_END + 1, false))
                 return ItemStack.EMPTY;
@@ -382,7 +377,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
             kaiaInventory.saveToNBT();
             saveCraftMatrix();
             // Return furnace items to player or drop on ground
-            clearContainer(player, furnaceFuel);
             clearContainer(player, furnaceInput);
             clearContainer(player, furnaceOutput);
         }

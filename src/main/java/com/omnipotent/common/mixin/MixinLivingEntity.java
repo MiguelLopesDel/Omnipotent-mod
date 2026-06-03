@@ -95,7 +95,7 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
         LivingEntity self = (LivingEntity)(Object)this;
         if (!(self instanceof Player player)) return;
         if (!KaiaUtil.hasInInventoryKaia(player)) return;
-        self.getEntityData().set(DATA_HEALTH_ID, 20f);
+        self.getEntityData().set(DATA_HEALTH_ID, self.getMaxHealth());
         ci.cancel();
     }
 

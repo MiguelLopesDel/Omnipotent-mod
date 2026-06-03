@@ -283,9 +283,9 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `util/DataPos.java` | ❌ faltando | — | Estrutura de posição/dados; verificar onde era usado |
+| `util/DataPos.java` | 🗑️ descartado | — | Record (X,Y,Z) com @Desugar (Jabel); usado como offset de posição em kaiaSummonSwords (new DataPos(0.5, 13, 0.5)); em 1.20.1 spawnKaiaEntity() usa lógica interna sem precisar de DataPos |
 | `util/KaiaConstantsNbt.java` | ✅ portado | `util/KaiaConstantsNbt.java` | — |
-| `util/KaiaInventory.java` | ❌ faltando | — | Helper de inventário; verificar se é antigo InventoryKaia ou algo diferente |
+| `util/KaiaInventory.java` | 🗑️ descartado | — | InventoryBasic(9) simples; dead code no estado final 1.12.2 — sem referências fora da própria classe; funcionalidade coberta por InventoryKaia |
 | `util/KaiaUtil.java` | ✅ portado | `util/KaiaUtil.java` | — |
 | `util/KaiaWrapper.java` | ✅ portado | `util/KaiaWrapper.java` | — |
 | `util/MethodRequirement.java` | ❌ faltando | — | Verificar o que fazia |

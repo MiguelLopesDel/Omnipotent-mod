@@ -51,13 +51,10 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     final ResultContainer craftResult;
     private Player player;
 
-    // Furnace state (server-side)
+    // Furnace — fuel slot exists in the GUI but is not consumed (instant smelt, port of 1.12.2)
     private final SimpleContainer furnaceFuel   = new SimpleContainer(1);
     private final SimpleContainer furnaceInput  = new SimpleContainer(1);
     private final SimpleContainer furnaceOutput = new SimpleContainer(1);
-    private int burnTime;
-    private int cookTime;
-    private int cookTotalTime = 200; // smelt tick duration
 
     /**
      * Client constructor — receives server NBT in extraData to avoid stale-state issues.
@@ -66,19 +63,14 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      */
     public KaiaContainerMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
         this(containerId, playerInv, applyServerNbt(findKaia(playerInv), extraData), false);
-        LOGGER.info("[KaiaContainer] CLIENT constructor — containerId={} page={}",
-                containerId, kaiaInventory.getCurrentPageIndex());
     }
 
     /** Apply the server's authoritative NBT tag to the client stack before building the container. */
     private static ItemStack applyServerNbt(ItemStack stack, FriendlyByteBuf buf) {
         try {
             CompoundTag serverTag = buf.readNbt();
-            if (serverTag != null && !stack.isEmpty()) {
+            if (serverTag != null && !stack.isEmpty())
                 stack.setTag(serverTag);
-                LOGGER.info("[KaiaContainer] Applied server NBT to client stack (CurPage={})",
-                        serverTag.contains("Pages") ? serverTag.getCompound("Pages").getInt("CurPage") : "?");
-            }
         } catch (Exception e) {
             LOGGER.warn("[KaiaContainer] Failed to read server NBT from buf: {}", e.getMessage());
         }
@@ -87,8 +79,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
     public KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack) {
         this(containerId, playerInv, stack, true);
-        LOGGER.info("[KaiaContainer] SERVER constructor — containerId={} page={} pages={}",
-                containerId, kaiaInventory.getCurrentPageIndex(), kaiaInventory.getLoadedPageCount());
     }
 
     private KaiaContainerMenu(int containerId, Inventory playerInv, ItemStack stack, boolean serverSide) {
@@ -100,10 +90,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
         this.addDataSlot(new DataSlot() {
             @Override public int get() { return kaiaInventory.getCurrentPageIndex(); }
-            @Override public void set(int value) {
-                LOGGER.info("[KaiaContainer] DataSlot page sync: {} -> {}", kaiaInventory.getCurrentPageIndex(), value);
-                kaiaInventory.setCurrentPage(value);
-            }
+            @Override public void set(int value) { kaiaInventory.setCurrentPage(value); }
         });
 
         this.craftMatrix = new TransientCraftingContainer(this, 3, 3);
@@ -162,13 +149,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
      * would trigger a saveToNBT(), potentially writing server's page-Y items into
      * client's stale page-X and corrupting the multi-page structure.
      */
-    @Override
-    public void initializeContents(int containerId, List<ItemStack> items, ItemStack carried) {
-        LOGGER.info("[KaiaContainer] initializeContents — containerId={} slots={} clientPage={}",
-                containerId, items.size(), kaiaInventory.getCurrentPageIndex());
-        super.initializeContents(containerId, items, carried);
-    }
-
     // Vanilla override for prev/next — called from old single-int packets
     @Override
     public boolean clickMenuButton(Player player, int dir) {
@@ -178,37 +158,28 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     /** Extended version: dir=0/1 prev/next, dir=2 sort, dir=3 jump to extra */
     public boolean clickMenuButton(Player player, int dir, int extra) {
         if (dir == 2) {
-            // Sort
             kaiaInventory.sortAllPages();
             kaiaInventory.setCurrentPage(0);
             kaiaInventory.saveToNBT();
             refreshBackpackSlots();
             broadcastChanges();
-            LOGGER.info("[KaiaContainer] SORT executed");
             return true;
         }
         if (dir == 3) {
-            // Jump to page
             int target = extra;
             if (target >= 0 && target < kaiaInventory.getMaxPage()) {
                 kaiaInventory.setCurrentPage(target);
                 kaiaInventory.saveToNBT();
                 refreshBackpackSlots();
                 broadcastChanges();
-                LOGGER.info("[KaiaContainer] JUMP to page {}", target);
             }
             return true;
         }
 
         // dir 0/1: prev/next
         int oldPage = kaiaInventory.getCurrentPageIndex();
-        if (dir == 0)
-            kaiaInventory.setCurrentPage(oldPage - 1);
-        else if (dir == 1)
-            kaiaInventory.setCurrentPage(oldPage + 1);
-
-        int newPage = kaiaInventory.getCurrentPageIndex();
-        LOGGER.info("[KaiaContainer] clickMenuButton dir={} page {} -> {}", dir, oldPage, newPage);
+        if (dir == 0) kaiaInventory.setCurrentPage(oldPage - 1);
+        else if (dir == 1) kaiaInventory.setCurrentPage(oldPage + 1);
 
         refreshBackpackSlots();
         kaiaInventory.saveToNBT();
@@ -235,64 +206,35 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
                     () -> craftResult.setItem(0, ItemStack.EMPTY)
                 );
         }
-        if (container == this.furnaceInput || container == this.furnaceFuel) {
+        if (container == this.furnaceInput) {
             trySmelt();
         }
     }
 
-    @Override
-    public void broadcastChanges() {
-        super.broadcastChanges();
-        if (!this.player.level().isClientSide)
-            trySmelt();
-    }
-
+    /**
+     * Instant smelt — no fuel, no cook time.
+     * Port of 1.12.2 SlotFurnaceKaia.onSlotChanged(): places result immediately
+     * when input changes. Fuel slot exists in GUI for visual parity but is not consumed.
+     */
     private void trySmelt() {
-        if (!this.player.level().isClientSide) {
-            ItemStack input = furnaceInput.getItem(0);
-            ItemStack fuel  = furnaceFuel.getItem(0);
-
-            // If no input or output is blocked, reset cook time
-            if (input.isEmpty()) { cookTime = 0; return; }
-
-            // Find recipe
-            var recipe = this.player.level().getRecipeManager()
-                    .getRecipeFor(RecipeType.SMELTING, furnaceInput, this.player.level());
-            if (recipe.isEmpty()) { cookTime = 0; return; }
-
-            ItemStack result = recipe.get().getResultItem(this.player.level().registryAccess());
-
-            // Check output slot
-            ItemStack current = furnaceOutput.getItem(0);
-            if (!current.isEmpty()) {
-                if (!ItemStack.isSameItem(current, result)) return;
-                if (current.getCount() + result.getCount() > current.getMaxStackSize()) return;
-            }
-
-            // Need fuel
-            if (burnTime <= 0 && !fuel.isEmpty()) {
-                burnTime = net.minecraftforge.common.ForgeHooks.getBurnTime(fuel, RecipeType.SMELTING);
-                if (burnTime > 0) {
-                    fuel.shrink(1);
-                    if (fuel.isEmpty()) furnaceFuel.setItem(0, ItemStack.EMPTY);
-                }
-            }
-
-            if (burnTime <= 0) { cookTime = Math.max(0, cookTime - 2); return; }
-
-            cookTime++;
-            burnTime--;
-
-            if (cookTime >= cookTotalTime) {
-                cookTime = 0;
-                input.shrink(1);
-                if (input.isEmpty()) furnaceInput.setItem(0, ItemStack.EMPTY);
-                if (current.isEmpty())
-                    furnaceOutput.setItem(0, result.copy());
-                else
-                    current.grow(result.getCount());
-            }
+        if (this.player.level().isClientSide) return;
+        ItemStack input = furnaceInput.getItem(0);
+        if (input.isEmpty()) return;
+        var recipe = this.player.level().getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, furnaceInput, this.player.level());
+        if (recipe.isEmpty()) return;
+        ItemStack result = recipe.get().getResultItem(this.player.level().registryAccess());
+        ItemStack current = furnaceOutput.getItem(0);
+        if (!current.isEmpty()) {
+            if (!ItemStack.isSameItem(current, result)) return;
+            if (current.getCount() + result.getCount() > current.getMaxStackSize()) return;
         }
+        input.shrink(1);
+        if (input.isEmpty()) furnaceInput.setItem(0, ItemStack.EMPTY);
+        if (current.isEmpty())
+            furnaceOutput.setItem(0, result.copy());
+        else
+            current.grow(result.getCount());
     }
 
     @Override
@@ -436,7 +378,6 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        LOGGER.info("[KaiaContainer] removed — page={}", kaiaInventory.getCurrentPageIndex());
         if (!player.level().isClientSide) {
             kaiaInventory.saveToNBT();
             saveCraftMatrix();

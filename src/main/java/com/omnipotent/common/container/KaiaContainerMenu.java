@@ -50,8 +50,12 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
     final ResultContainer craftResult;
     private Player player;
 
-    private final SimpleContainer furnaceInput  = new SimpleContainer(1);
-    private final SimpleContainer furnaceOutput = new SimpleContainer(1);
+    private final SimpleContainer furnaceInput  = new SimpleContainer(1) {
+        @Override public int getMaxStackSize() { return kaiaInventory.getMaxStackSize(); }
+    };
+    private final SimpleContainer furnaceOutput = new SimpleContainer(1) {
+        @Override public int getMaxStackSize() { return kaiaInventory.getMaxStackSize(); }
+    };
 
     /**
      * Client constructor — receives server NBT in extraData to avoid stale-state issues.
@@ -120,7 +124,7 @@ public class KaiaContainerMenu extends AbstractContainerMenu {
 
         // Furnace — 2 slots: input (181,125) + output (199,125); no fuel, smelt is instant
         // Input slot calls trySmelt() on every change via setChanged() override.
-        this.addSlot(new Slot(furnaceInput, 0, 181, 125) {   // FURNACE_INPUT
+        this.addSlot(new KaiaSlot(furnaceInput, 0, 181, 125) {   // FURNACE_INPUT
             @Override public void setChanged() { super.setChanged(); trySmelt(); }
         });
         this.addSlot(new KaiaSlot(furnaceOutput, 0, 199, 125) {  // FURNACE_OUTPUT

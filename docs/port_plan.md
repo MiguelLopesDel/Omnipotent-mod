@@ -249,11 +249,11 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `common/specialgui/ContainerKaia.java` | ✅ portado | `common/container/KaiaContainerMenu.java` | — |
 | `common/specialgui/CraftInventory.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
 | `common/specialgui/GUIContainerKaia.java` | ✅ portado | `client/gui/KaiaBackpackScreen.java` | — |
-| `common/specialgui/IContainer.java` | ❌ faltando | — | Interface de container customizado; verificar se necessário |
+| `common/specialgui/IContainer.java` | 🗑️ descartado | — | Interface hasInventory/getInventory absorvida no construtor do KaiaContainerMenu; Kaia 1.20.1 constrói InventoryKaia diretamente sem essa abstração |
 | `common/specialgui/InventoryKaia.java` | ✅ portado | `common/backpack/InventoryKaia.java` | — |
 | `common/specialgui/InventoryKaiaCraft.java` | 🗑️ descartado | — | `TransientCraftingContainer` vanilla cobre o caso |
 | `common/specialgui/SlotCraftKaia.java` | 🗑️ descartado | — | `ResultSlot` vanilla cobre o caso |
-| `common/specialgui/SlotFurnaceKaia.java` | 🔄 parcial | `common/container/KaiaSlot.java` | KaiaSlot é genérico; verificar se lógica do SlotFurnace está presente |
+| `common/specialgui/SlotFurnaceKaia.java` | ❌ gap | `common/container/KaiaSlot.java` | 1.12.2: instant smelt sem combustível — onSlotChanged() verificava receita e colocava resultado no slot 91 imediatamente; 1.20.1: KaiaContainerMenu.containerChanged() requer furnaceFuel; KaiaSlot só sobrescreve getMaxStackSize; gap: decidir se mantém instant smelt (sem fuel, fiel 1.12.2) ou comportamento atual com fuel |
 | `common/specialgui/net/KaiaContainerOpenPackte.java` | ✅ portado | `packets/OpenBackpackPacket.java` | — |
 | `common/specialgui/net/KaiaContainerPacket.java` | ❌ faltando | — | Packet de dados do container; verificar se ainda necessário |
 | `common/specialgui/net/KaiaSlotChangePacket.java` | ❌ faltando | — | Packet de mudança de slot; verificar se substituído por vanilla sync |

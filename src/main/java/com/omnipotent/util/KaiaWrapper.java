@@ -264,6 +264,46 @@ public final class KaiaWrapper {
     // --- Backpack item addition ---
 
     /**
+     * Port of 1.12.2 addItemsInFirstEmptyPage: compact the drop list then place all
+     * items into the first completely-empty page. Used by Ctrl+H (MoveAndBanItemsPacket)
+     * to keep swept inventory organized on a dedicated page.
+     * Falls back to addItems (merge-first) if no empty page exists.
+     */
+    public void addItemsToFirstEmptyPage(List<ItemStack> drops) {
+        if (drops.isEmpty()) return;
+        KaiaUtil.compactDrops(drops);
+        if (drops.isEmpty()) return;
+
+        com.omnipotent.common.backpack.InventoryKaia inv =
+                new com.omnipotent.common.backpack.InventoryKaia(kaia, true);
+        inv.loadFromNBT();
+
+        boolean placed = false;
+        for (int p = 0; p < inv.getMaxPage(); p++) {
+            net.minecraft.core.NonNullList<ItemStack> page = inv.getPage(p);
+            boolean pageEmpty = true;
+            for (ItemStack s : page) { if (!s.isEmpty()) { pageEmpty = false; break; } }
+            if (!pageEmpty) continue;
+
+            for (ItemStack drop : drops) {
+                if (drop.isEmpty()) continue;
+                for (int s = 0; s < page.size(); s++) {
+                    if (page.get(s).isEmpty()) {
+                        page.set(s, drop.copy());
+                        break;
+                    }
+                }
+            }
+            placed = true;
+            break;
+        }
+
+        if (!placed) inv.addItems(drops); // fallback: all pages occupied
+        inv.setChanged();
+        inv.saveToNBT();
+    }
+
+    /**
      * Add a list of items into the Kaia backpack (InventoryKaia), merging into
      * existing stacks where possible. Saves NBT afterward.
      * Pass the open KaiaContainerMenu if the GUI is currently open so that the
@@ -287,7 +327,12 @@ public final class KaiaWrapper {
     // --- Identity ---
 
     public UUID getIdentify() {
-        return nbt.hasUUID("identify") ? nbt.getUUID("identify") : UUID.randomUUID();
+        if (!nbt.hasUUID("identify")) {
+            UUID id = UUID.randomUUID();
+            nbt.putUUID("identify", id);
+            return id;
+        }
+        return nbt.getUUID("identify");
     }
 
     // --- Direct access ---

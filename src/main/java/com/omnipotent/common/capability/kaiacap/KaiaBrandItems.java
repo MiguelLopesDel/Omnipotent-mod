@@ -1,5 +1,6 @@
 package com.omnipotent.common.capability.kaiacap;
 
+import com.omnipotent.common.item.Kaia;
 import com.omnipotent.util.KaiaWrapper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -58,8 +59,10 @@ public class KaiaBrandItems implements IKaiaBrand, net.minecraftforge.common.uti
         kaias.clear();
         summonedUUIDs.clear();
         ListTag kaiaList = tag.getList("kaias", Tag.TAG_COMPOUND);
-        for (int i = 0; i < kaiaList.size(); i++)
-            kaias.add(ItemStack.of(kaiaList.getCompound(i)));
+        for (int i = 0; i < kaiaList.size(); i++) {
+            ItemStack s = ItemStack.of(kaiaList.getCompound(i));
+            if (s.getItem() instanceof Kaia) kaias.add(s);
+        }
         ListTag uuids = tag.getList("summoned", Tag.TAG_STRING);
         for (int i = 0; i < uuids.size(); i++)
             summonedUUIDs.add(uuids.getString(i));

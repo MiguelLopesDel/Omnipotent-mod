@@ -78,11 +78,9 @@ public record MoveAndBanItemsPacket() {
                 if (!suspectItems.isEmpty())
                     drops.forEach(s -> suspectItems.merge(s.getItem(), 1, Integer::sum));
 
-                // Move to Kaia backpack
-                if (!drops.isEmpty()) {
-                    KaiaUtil.compactDrops(drops);
-                    wrapper.addItemsToBackpack(drops, player.containerMenu);
-                }
+                // Move to first empty page (port of 1.12.2 addItemsInFirstEmptyPage)
+                if (!drops.isEmpty())
+                    wrapper.addItemsToFirstEmptyPage(drops);
 
                 // Force-clear all slots except the Kaia's own slot
                 clearExceptKaia(inv);

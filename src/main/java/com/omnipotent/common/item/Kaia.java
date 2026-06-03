@@ -1,6 +1,5 @@
 package com.omnipotent.common.item;
 
-import com.mojang.logging.LogUtils;
 import com.omnipotent.common.backpack.InventoryKaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.constant.NbtNumberValues;
@@ -30,7 +29,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.registries.ForgeRegistries;
-import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -48,7 +46,6 @@ public class Kaia extends PickaxeItem {
 
     public static final String NAME = "kaia";
     public static final OmnipotentTier TIER = new OmnipotentTier();
-    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int REPAIR_COST = 1_000_000_000;
 

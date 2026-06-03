@@ -89,6 +89,7 @@ public class Omnipotent {
 
     public Omnipotent() {
         LOGGER.info("Omnipotent mod loading...");
+        com.omnipotent.util.OmniLog.dev("OmniLog active — debug logging enabled");
 
         IEventBus modEventBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
 

@@ -5,12 +5,14 @@ import com.omnipotent.common.item.Kaia;
 import com.omnipotent.constant.NbtBooleanValues;
 import com.omnipotent.util.KaiaUtil;
 import com.omnipotent.util.KaiaWrapper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,8 +24,32 @@ import java.util.Optional;
 @Mixin(Player.class)
 public abstract class MixinPlayer implements IEntityPlayer {
 
+    // NeoForge-added field — cached display name; null = regenerate on next getDisplayName() call.
+    // remap=false because this field is not in Mojang mappings (added by NeoForge).
+    @Shadow(remap = false) private Component displayname;
+
     @Unique private boolean renderSpecialName;
     @Unique private boolean hasKaia;
+
+    // TODO: port de 1.12.2 MixinEntityPlayer @WrapOperation em prevCameraYaw —
+    // impedia que mods manipulassem a câmera de Kaia holders (limitava variação de
+    // prevCameraYaw a 5.0F por tick). Servia como proteção, não só cosmético.
+    // O campo prevCameraYaw não existe mais em Player na 1.20.1 — reativar quando
+    // houver um caminho claro para o equivalente 1.20.1.
+
+    // ---- Display name ----
+
+    /**
+     * Port of 1.12.2 MixinEntityPlayer.getDisplayName() @Overwrite:
+     * when renderSpecialName=true, clears the cached displayname so it is
+     * regenerated via ForgeEventFactory.getPlayerDisplayName on the next call.
+     * This lets EventPlayerNameFormat.NameFormat receive a clean name and apply
+     * the rainbow animation without interference from a stale custom-name cache.
+     */
+    @Inject(method = "getDisplayName", at = @At("HEAD"))
+    private void clearDisplayNameForKaia(CallbackInfoReturnable<Component> cir) {
+        if (renderSpecialName) this.displayname = null;
+    }
 
     // ---- Death prevention ----
 
@@ -74,17 +100,20 @@ public abstract class MixinPlayer implements IEntityPlayer {
     // ---- Kaia drop protection ----
 
     /**
-     * Kaia can only be dropped by the player's own voluntary action (Q key).
-     * Voluntary drops come from net.minecraft.* callers (ServerGamePacketListenerImpl).
-     * External mods calling player.drop(kaiaStack, ...) directly are blocked.
-     *
-     * Matches 1.12.2 cancelExecution() / dropItem() mixin logic.
+     * Port of 1.12.2 MixinEntityPlayer.dropItem() protection:
+     * - The Kaia item itself can never be dropped by external code.
+     * - ANY item from a Kaia holder is blocked when called by external code.
+     *   (1.12.2 dropItem(boolean) blocked all drops from a holder via cancelExecution.)
+     * Voluntary drops (Q key → ServerGamePacketListenerImpl) are from net.minecraft.*
+     * and pass through normally.
      */
     @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("HEAD"), cancellable = true)
     private void guardKaiaDrop(ItemStack item, boolean dropAround, boolean traceItem,
             CallbackInfoReturnable<ItemEntity> cir) {
-        if (item.getItem() instanceof Kaia && isExternalCaller()) {
+        if (!isExternalCaller()) return;
+        Player player = (Player)(Object)this;
+        if (item.getItem() instanceof Kaia || KaiaUtil.hasInInventoryKaia(player)) {
             cir.setReturnValue(null);
             cir.cancel();
         }
@@ -94,7 +123,9 @@ public abstract class MixinPlayer implements IEntityPlayer {
             at = @At("HEAD"), cancellable = true)
     private void guardKaiaDropSimple(ItemStack item, boolean dropAround,
             CallbackInfoReturnable<ItemEntity> cir) {
-        if (item.getItem() instanceof Kaia && isExternalCaller()) {
+        if (!isExternalCaller()) return;
+        Player player = (Player)(Object)this;
+        if (item.getItem() instanceof Kaia || KaiaUtil.hasInInventoryKaia(player)) {
             cir.setReturnValue(null);
             cir.cancel();
         }

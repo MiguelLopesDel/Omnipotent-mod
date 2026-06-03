@@ -35,6 +35,13 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
     @Unique
     private boolean captureDropsAbsolute;
 
+    // Shadowed for onAbsoluteDeath vanilla-die replication
+    @Shadow protected boolean dead;
+    @Shadow protected int deathScore;
+    @Shadow @Nullable public abstract LivingEntity getKillCredit();
+    @Shadow protected abstract void createWitherRose(@Nullable LivingEntity source);
+    @Shadow protected abstract void dropAllDeathLoot(DamageSource source);
+
     // Shadowed for creditKillToPlayer — equivalent of 1.12.2 setRecentlyHit(60)
     @Shadow @Nullable protected Player lastHurtByPlayer;
     @Shadow protected int lastHurtByPlayerTime;
@@ -147,12 +154,40 @@ public abstract class MixinLivingEntity implements IEntityLivingBase, IEntityLiv
     @Override
     public void onAbsoluteDeath(DamageSource cause) {
         LivingEntity self = (LivingEntity)(Object)this;
-        ((Entity)(Object)this).invulnerableTime = 0;
+        Entity asEntity = (Entity)(Object)this;
+
+        // MixinForgeHooks prevents LivingDeathEvent from being cancelled for AbsoluteOfCreatorDamage,
+        // but we still call onLivingDeath so other mod hooks (logging, stats, etc.) run normally.
+        if (net.minecraftforge.common.ForgeHooks.onLivingDeath(self, cause)) return;
+        if (asEntity.isRemoved() || this.dead) return;
+
+        asEntity.invulnerableTime = 0;
         self.getEntityData().set(DATA_HEALTH_ID, 0f);
-        omnipotentForceDrops = com.omnipotent.common.damage.AbsoluteOfCreatorDamage.is(cause);
-        self.kill();
-        self.die(cause);
-        omnipotentForceDrops = false;
+
+        // Replicate LivingEntity.die() body directly — bypasses subclass overrides of die() that
+        // might prevent death (e.g. boss mobs that override die() without calling super).
+        Entity killer = cause.getEntity();
+        LivingEntity killCredit = this.getKillCredit();
+        if (this.deathScore >= 0 && killCredit != null) {
+            killCredit.awardKillScore(self, this.deathScore, cause);
+        }
+        if (self.isSleeping()) self.stopSleeping();
+
+        this.dead = true;
+        self.getCombatTracker().recheckStatus();
+
+        net.minecraft.world.level.Level level = self.level();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            omnipotentForceDrops = true;
+            if (killer == null || killer.killedEntity(serverLevel, self)) {
+                self.gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_DIE);
+                this.dropAllDeathLoot(cause);
+                this.createWitherRose(killCredit);
+            }
+            omnipotentForceDrops = false;
+            level.broadcastEntityEvent(self, (byte) 3);
+        }
+        self.setPose(net.minecraft.world.entity.Pose.DYING);
     }
 
     // --- Port of 1.12.2 captureDropsAbsolute: force drops on absolute kills ---

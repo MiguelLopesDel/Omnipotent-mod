@@ -28,6 +28,9 @@ CLAUDE.local.md
 .mcp/
 **/memory/MEMORY.md
 
+# Notas locais (não entram no repo)
+*_notes.md
+
 # OS
 .DS_Store
 Thumbs.db

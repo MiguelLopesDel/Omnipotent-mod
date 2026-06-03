@@ -108,31 +108,19 @@ legacyForge {
             logLevel = org.slf4j.event.Level.DEBUG
 
             // Custom log4j2 config: sets com.omnipotent to DEBUG, everything else INFO.
-            // File lives in run/log4j2.xml (gitignored via run/).
-            systemProperty 'log4j2.configurationFile', 'log4j2.xml'
+            // Path absoluto para garantir resolução correta independente do working dir.
+            systemProperty 'log4j2.configurationFile', project.file('dev/log4j2.xml').absolutePath
 
             // ================================================================
             // HOTSWAP / DCEVM — development hot-reload
-            // Requires: DCEVM JDK (https://github.com/dcevm/dcevm/releases)
-            // Install DCEVM as your project JDK and keep these flags enabled.
-            //
-            // What hotswap CAN do (save & reload without restart):
-            //   ✅ Method body changes
-            //   ✅ Add/remove methods and fields
-            //   ✅ Change class hierarchy (superclass, interfaces)
-            //   ✅ Add/remove entire classes
-            //
-            // What hotswap CANNOT do (requires ./gradlew runClient restart):
-            //   ❌ Mixin changes — mixins are applied at class-load time
-            //   ❌ Static initializer (<clinit>) changes
-            //   ❌ Changes to @Mod class or FML lifecycle classes
-            //   ❌ Annotation changes that are processed at load time
-            //
-            // Workflow with mixins:
-            //   1. Edit non-mixin code → save → hotswap applies instantly
-            //   2. Edit mixin code → restart client (./gradlew runClient)
+            // Requires: JetBrains JDK (JBR) com suporte a DCEVM.
+            // O flag só é adicionado quando a JDK a correr o Gradle é da JetBrains
+            // (outras JDKs não suportam AllowEnhancedClassRedefinition e crasham).
             // ================================================================
-            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            def jvmVendor = System.getProperty('java.vm.vendor') ?: ''
+            if (jvmVendor.contains('JetBrains')) {
+                jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            }
 
             // HotswapAgent (optional extra plugins for DCEVM)
             // If you have hotswap-agent.jar, uncomment:

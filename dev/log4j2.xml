@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dev log4j2 config para o Omnipotent mod.
+  Referenciado em build.gradle via systemProperty 'log4j2.configurationFile', absolutePath
+  Ficheiro em dev/log4j2.xml (commitado no repo — faz parte do ambiente de dev)
+-->
+<Configuration status="WARN">
+    <Appenders>
+        <!-- Console — INFO+ para todo o resto, DEBUG para com.omnipotent -->
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] [%logger{2}/%marker]: %msg%n%xEx" />
+        </Console>
+
+        <!-- Ficheiro — guarda tudo incluindo DEBUG -->
+        <RollingRandomAccessFile name="File"
+                fileName="logs/latest.log"
+                filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="[%d{ddMMM.yyyy HH:mm:ss.SSS}] [%t/%level] [%logger{2}/%marker]: %msg%n%xEx" />
+            <Policies>
+                <TimeBasedTriggeringPolicy />
+                <OnStartupTriggeringPolicy />
+            </Policies>
+        </RollingRandomAccessFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- mod: DEBUG completo para o pacote omnipotent -->
+        <Logger name="com.omnipotent" level="DEBUG" additivity="false">
+            <AppenderRef ref="Console" />
+            <AppenderRef ref="File" />
+        </Logger>
+
+        <!-- Minecraft / Forge: INFO por defeito (mantém o comportamento padrão) -->
+        <Logger name="net.minecraft" level="INFO" />
+        <Logger name="net.minecraftforge" level="INFO" />
+        <Logger name="com.mojang" level="INFO" />
+        <Logger name="mixin" level="INFO" />
+
+        <!-- Root: INFO para tudo o resto -->
+        <Root level="INFO">
+            <AppenderRef ref="Console" />
+            <AppenderRef ref="File" />
+        </Root>
+    </Loggers>
+</Configuration>

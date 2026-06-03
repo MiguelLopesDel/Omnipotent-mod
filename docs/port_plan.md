@@ -181,7 +181,7 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 | `mixin/MixinCommandGive.java` | ✅ portado | `MixinGiveCommand.java` | — |
 | `mixin/MixinContainer.java` | 🗑️ descartado | — | Arquivo inteiramente comentado na 1.12.2 — nunca implementado; atualizaria coordenadas de chunk no NBT ao clicar na Kaia |
 | `mixin/MixinEntity.java` | ✅ portado | `MixinEntity.java` | setAbsoluteDead, kill(), fire, interactLiquid via pick(); setUUID e teleportTo comentados com TODO (possíveis bugs em 1.20.1); walkOnFluid removido (era inject errado) |
-| `mixin/MixinEntityItem.java` | ✅ portado | `MixinItemEntity.java` | — |
+| `mixin/MixinEntityItem.java` | ✅ portado | `MixinItemEntity.java` | makeFakeItem — GiveCommand dropa EntityItem falso para animação de pickup após dar item com sucesso; sem o mixin, onEntityJoinLevel via de uma Kaia no mundo e duplicava (bug original commit 82f33fc); corrigido para ci.cancel() após discard() |
 | `mixin/MixinEntityLivingBase.java` | 🔄 parcial | `MixinLivingEntity.java` | addEffect, absolute kill — verificar outros injects |
 | `mixin/MixinEntityPlayer.java` | 🔄 parcial | `MixinPlayer.java` | die, hurt, attack, drop — verificar outros injects |
 | `mixin/MixinEntityPlayerMp.java` | 🔄 parcial | `MixinServerPlayer.java` | die + void rescue — verificar outros injects |

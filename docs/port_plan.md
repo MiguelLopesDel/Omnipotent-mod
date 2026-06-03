@@ -215,9 +215,9 @@ Cada item é um arquivo da 1.12.2. Marcamos `[x]` quando concluímos a análise/
 
 | Arquivo 1.12.2 | Status | Equivalente 1.20.1 | Notas |
 |---|---|---|---|
-| `mixin/mods/IMixinDEEventHandler.java` | ❌ faltando | — | @Invoker que expõe DEEventHandler.getDropChanceFromItem(ItemStack) — usado para verificar chance de drop de itens DE durante kills com Kaia; DE 1.20.1 adicionado como modLocalRuntime, avaliar se classe/método ainda existe |
+| `mixin/mods/IMixinDEEventHandler.java` | 🗑️ descartado | — | Era @Invoker de DEEventHandler.getDropChanceFromItem() mas nunca foi chamado — dead code na 1.12.2; integração real era KaiaUtil.setReaperEnchant() usando DEConfig.soulDropChance + DEFeatures.mobSoul.getSoulFromEntity(); em 1.20.1 equivalente: DEContent.MOB_SOUL.get() + DEConfig.soulDropChance (mesmos campos) + DEContent.ENCHANTMENT_REAPER.get(); sem necessidade de mixin |
 | `mixin/mods/MixinCmdGive.java` | 🗑️ descartado | — | Alvo: CmdGive da FantasticLib (com.fantasticsource.fantasticlib) — mesmo propósito do MixinGiveCommand mas para o /give da FantasticLib; FantasticLib não tem versão 1.20.1; proteção já coberta pelo MixinGiveCommand vanilla |
-| `mixin/mods/MixinEnemyUpdate.java` | ❌ faltando | — | DE enemy update |
+| `mixin/mods/MixinEnemyUpdate.java` | 🗑️ descartado | — | Alvo: EnemyUpdate do CrazyMonsters (net.crazymonsters.entity) — era erroneamente listado como DE; protegia Kaia holders do anti-cheat do CrazyMonsters; CrazyMonsters não tem versão 1.20.1 |
 | `mixin/mods/MixinEntityJzahar.java` | ❌ faltando | — | CrazyMonsters; verificar se tem versão 1.20.1 |
 | `mixin/mods/MixinEntityLoli.java` | ❌ faltando | — | CrazyMonsters |
 | `mixin/mods/MixinEntityNotch.java` | ❌ faltando | — | CrazyMonsters |
